@@ -1,13 +1,48 @@
-# Portfolio redesign
-## Direction
-Keep the existing palette. Recompose the homepage as a poster with a full-width outlined surname, original red neural-layer artwork, an introduction and linked project index. Carry the artwork into the Dagnam.AI detail. Use the earlier lesson concept for the player. A visitor should recognize Angad, find a project, or begin a lesson on their first screen. A learner should be able to explain a state change without reading trace instrumentation.
+# Portfolio redesign · approved visual direction
 
-Use the deployed obsidian canvas, graphite surfaces, warm ink, muted text, rule, brand, accent and active tokens. Use bold Geist for poster headlines and italic Georgia for secondary display text, Geist for navigation and prose, IBM Plex Mono for code and indices. Reserve large typography and the illustrated project cover for the personal homepage. Inside readers give the space back to the content. One hairline between groups; movement only for an action or state change.
+Angad approved the scroll-assembled poster and navigable inner-page preview on November 28, 2026. This document replaces the earlier wireframe and neural-layer cover directions in PR #31. The existing Portfolio + Notes release contracts still apply.
+
+[Finished desktop composition](assets/portfolio-redesign/home.webp) · [Original animated artwork](assets/portfolio-redesign/pulse.gif)
+
+## Layout and content
+
+The homepage is an asymmetric poster. A tall, condensed ANGAD in warm ink and a red outline SANDHU span the width. The name overlaps the upper edge of the centered animated dot matrix. Align the short profile and **More about me** on the left, project cover in the middle and **Projects** rail on the right. The cover links to Dagnam.AI with a coral diagonal arrow about 0.58 em square, stroke about 0.078 em, and a 0.17 em gap. Use matching shaft and head weights. Preserve the direct résumé destination at `/resume/`.
+
+Top links lead to Projects, Interview, Notes and Music. Bottom links lead to Notes, Music and Résumé. Hover draws an underline from the leading edge; keyboard focus gets the same affordance and a visible outline. Keep secondary navigation and public profile links available. On narrow screens reflow actual content: name, cover, introduction, project list and directory. Keep navigation and controls usable at 320px. The desktop canvas in the preview is a composition reference; production uses real headings, links and media.
+
+Retain the live obsidian, graphite, rule, ink, muted, brand and accent tokens. Establish one condensed display stack with a tested fallback, Geist body and Plex Mono labels. Keep condensed capitals out of long-form prose and source code. Apply outlined type selectively to short titles; allow long titles to wrap. Use the provided GIF as conceptual artwork. The reference asset SHA-256 is `4d69ca9735871b18ed740e373cc1656011c77e7189700fe947cfdb7abaac379f`.
+
+## Scroll choreography
+
+Use one normalized, reversible homepage timeline. Browser scrolling remains native. A layout agent draws rules; type agents follow the last visible character; an image agent grips a corner of the moving media, drags it at a slight angle, then aligns and releases it. Cursor labels and selection handles disappear when their action ends. Keep the media playing independently of scroll once placed. Reserve element dimensions throughout assembly.
+
+| Progress in the approved study | Visible action |
+|---|---|
+| 0–40% | Draw guides and type the monogram, individual top navigation labels and both halves of the masthead. |
+| 17–55% | Bring the GIF into the center, resize, straighten and release. Profile text begins while the image is moving. |
+| 40–90% | Type the Projects heading, each project name and description. Type Dagnam.AI around 52–64%, then reveal its arrow. Type More about me around 69–77%. |
+| 84–100% | Type each footer label. Start the vertical project loop only when its contents are complete. |
+
+Scroll reversal, resize midway, skip, replay and restored browser scroll position must produce the corresponding state. Type actual characters and follow wrapping lines. The header, footer, cover label and carousel entries must all show intermediate characters. Keep accessible names stable; decorative cursors and visual character updates stay out of announcements. Focus on an assembling control immediately reveals its usable label. Use a bounded scroll span, including a compact mobile mode. Skip assembly and pause artwork remain distinct actions.
+
+Loop the published projects vertically at a constant pace with a seamless wrap. Hover anywhere over the rail freezes its current position; leaving resumes there. Keyboard focus also pauses. On touch provide an accessible pause/resume control or a manually browsable list. Zero entries show the existing empty state and one entry stays still. Duplicate copies used for looping have no accessible or keyboard stops. Reduced motion presents the finished layout, still artwork and static project list. Without JavaScript all navigation, project content and lesson transcripts remain usable. Load the still before motion assets and reserve the image aspect ratio. No new paid services.
+
+## Reuse contracts
+
+| Owner | Consumers and boundary |
+|---|---|
+| `SiteLayout.astro`, `PortfolioNav.astro`, `styles/tokens.css` | Own global shell, typography, colors, focus, underlines and arrow styling. Resolve link destinations once; header and footer choose their ordered subsets. Preserve per-page titles, canonical links and skip target. |
+| `EditorialPage.astro`, `EditorialList.astro` | Own editorial headings, parent links and lists for projects, résumé, music and secondary indexes. Reuse a title style for archive/practice headings while retaining their IDs and semantics. |
+| Project entry and project rail | Read existing `publishedProjects`. Share one project entry presentation between the project index and carousel; the rail owns looping, the index owns ordinary list flow. The featured cover selects Dagnam.AI by stable slug. |
+| Homepage assembly | One island of framework-free client behavior on the homepage. Register named DOM targets and timeline windows. One text-reveal routine serves nav labels, cover, CTA, project entries and footer. One decorative cursor renderer serves all agents. Other pages load the shell styles without the assembly script or GIF. |
+| Notes components | Keep Breadcrumbs, FolderContents, OrganizationCards, TableOfContents, Search and PdfViewer as owners of their existing interactions. Style their reusable templates once for every generated route. |
+| Practice components | PracticeIndex/PracticePath own discovery, LessonReader owns the static lesson, TracePlayer and its existing playback controller own the step. Algorithm-specific renderers consume the same verified frame and selection. |
+| Progress Worker | The owner-only dashboard renders in a separate runtime. Share build-time CSS tokens/styles with Astro where the bundler permits. Keep session/authentication and database logic in the Worker. |
 
 ## Page families
 | Surface | Composition and primary action |
 |---|---|
-| Home | Full-width name above an asymmetric three-column spread with an introduction, illustrated project cover and project index. One approved project with its actual description and detail link; compact directory and résumé below. Lead with the cover on small screens. |
+| Home | Full-width name above an asymmetric three-column spread with an introduction, illustrated project cover and project index. Use the supplied dot-matrix cover, linked title and looping Projects rail. Reflow the composition for mobile. |
 | Projects and details | Index approved work by name and purpose. Detail begins with what the project does, then real artifact, approach and source links where available. |
 | Résumé | Scan experience by role and date. Keep the accessible web version and downloadable PDF. |
 | Music and release | Lead with the release, show tracks and credits when supplied, load external playback on request. |
