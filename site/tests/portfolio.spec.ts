@@ -33,7 +33,7 @@ for (const width of [320, 1280]) {
   });
 }
 
-test("home exposes still artwork and actions with reduced motion and JavaScript disabled", async ({
+test("home exposes featured artwork and actions with reduced motion and JavaScript disabled", async ({
   browser,
   baseURL,
 }) => {
@@ -47,33 +47,14 @@ test("home exposes still artwork and actions with reduced motion and JavaScript 
     page.getByRole("heading", { level: 1, name: "Angad Sandhu." }),
   ).toBeVisible();
   await expect(
-    page.getByRole("img", { name: "Red wireframe wave" }),
+    page.getByRole("region", { name: "Featured project" }).locator("img"),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Explore Interview" }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Selected work" })).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Replay motion" }),
-  ).toBeHidden();
-  await expect(page.locator(".signal-pulse")).toHaveCSS(
-    "animation-name",
-    "none",
-  );
+  await expect(page.locator(".cover img")).toHaveCSS("animation-name", "none");
   await page.close();
-});
-
-test("the opening pulse settles and can be replayed", async ({ page }) => {
-  await page.goto("/");
-  const sweep = page.locator(".signal-pulse");
-  await expect(sweep).toHaveCSS("animation-iteration-count", "1");
-  await expect(sweep).toHaveCSS("opacity", "0", { timeout: 3500 });
-  await page.getByRole("button", { name: "Replay motion" }).click();
-  await expect
-    .poll(() =>
-      sweep.evaluate((element) => Number(getComputedStyle(element).opacity)),
-    )
-    .toBeGreaterThan(0.2);
 });
 
 test("first-release indexes have no broken local links", async ({

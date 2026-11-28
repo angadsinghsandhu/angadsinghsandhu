@@ -1,13 +1,13 @@
 # Portfolio redesign
 ## Direction
-Extend the approved dark homepage, Interview index and Two Sum concept across the live site. A visitor should recognize Angad, find a project, or begin a lesson on their first screen. A learner should be able to explain a state change without reading trace instrumentation.
+Keep the existing palette. Recompose the homepage as a poster with a full-width outlined surname, original red neural-layer artwork, an introduction and linked project index. Carry the artwork into the Dagnam.AI detail. Use the earlier lesson concept for the player. A visitor should recognize Angad, find a project, or begin a lesson on their first screen. A learner should be able to explain a state change without reading trace instrumentation.
 
-Use the deployed obsidian canvas, graphite surfaces, warm ink, muted text, rule, brand, accent and active tokens. Use Georgia for display headings, Geist for navigation and prose, IBM Plex Mono for code and indices. Reserve large typography and the red mesh for the personal homepage. Inside readers give the space back to the content. One hairline between groups; movement only for an action or state change.
+Use the deployed obsidian canvas, graphite surfaces, warm ink, muted text, rule, brand, accent and active tokens. Use bold Geist for poster headlines and italic Georgia for secondary display text, Geist for navigation and prose, IBM Plex Mono for code and indices. Reserve large typography and the illustrated project cover for the personal homepage. Inside readers give the space back to the content. One hairline between groups; movement only for an action or state change.
 
 ## Page families
 | Surface | Composition and primary action |
 |---|---|
-| Home | Two-line name, approved introduction and Interview link beside the existing wireframe. One approved project with its actual description and detail link; compact directory and résumé below. Stack the wave separately on small screens. |
+| Home | Full-width name above an asymmetric three-column spread with an introduction, illustrated project cover and project index. One approved project with its actual description and detail link; compact directory and résumé below. Lead with the cover on small screens. |
 | Projects and details | Index approved work by name and purpose. Detail begins with what the project does, then real artifact, approach and source links where available. |
 | Résumé | Scan experience by role and date. Keep the accessible web version and downloadable PDF. |
 | Music and release | Lead with the release, show tracks and credits when supplied, load external playback on request. |
