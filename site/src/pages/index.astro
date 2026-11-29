@@ -1,30 +1,28 @@
 ---
+import pulse from "../../../docs/superpowers/specs/assets/portfolio-redesign/pulse.gif?url";
+import still from "../assets/pulse-still.webp";
+import ProjectRail from "../components/ProjectRail.astro";
 import { publishedProjects } from "../content/catalog";
 import { profile } from "../content/editorial";
 import SiteLayout from "../layouts/SiteLayout.astro";
-const [featured, ...others] = publishedProjects;
+import "../styles/home.css";
+
+const featured = publishedProjects.find(
+  (project) => project.slug === "dagnam-ai",
+);
+const rail = publishedProjects.filter((project) => project !== featured);
+if (featured) rail.push(featured);
 ---
 
 <SiteLayout wide>
   <section id="hero" aria-labelledby="nameplate">
-    <h1 id="nameplate">
-      Angad <span>Sandhu.</span>
+    <h1 id="nameplate" aria-label={profile.name}>
+      <span data-assembly="first-name">Angad</span>{" "}
+      <span class="display-outline" data-assembly="last-name">
+        Sandhu
+      </span>
     </h1>
     <div class="spread">
-      <div id="about">
-        <h2>
-          Software
-          <br />
-          <em>engineer.</em>
-        </h2>
-        <p>{profile.intro}</p>
-        <a class="next" href="/interview/">
-          Explore Interview <i aria-hidden="true">↗</i>
-        </a>
-        <a class="minor" id="resume" href="/resume/">
-          Résumé
-        </a>
-      </div>
       {featured && (
         <section class="feature" aria-label="Featured project">
           <a
@@ -32,220 +30,48 @@ const [featured, ...others] = publishedProjects;
             href={`/projects/${featured.slug}/`}
             aria-label={featured.title}
           >
-            <img
-              src="/neural-layers.webp"
-              width="720"
-              height="900"
-              alt=""
-              fetchpriority="high"
-            />
-            <div>
-              <small>Featured project</small>
-              <strong>{featured.title}</strong>
-              <i aria-hidden="true">↗</i>
+            <div data-cover-media data-gif-src={pulse}>
+              <img
+                src={still.src}
+                width={still.width}
+                height={still.height}
+                alt=""
+                fetchpriority="high"
+              />
             </div>
+            <strong>
+              <span data-assembly="cover-title">{featured.title}</span>
+              <span
+                class="diagonal-arrow"
+                data-assembly="cover-arrow"
+                aria-hidden="true"
+              ></span>
+            </strong>
           </a>
         </section>
       )}
-      <nav class="works" aria-label="Project index">
-        <a class="work-head" id="portfolio" href="/projects/">
-          Selected work
+      <div id="about">
+        <h2 aria-label="Software engineer.">
+          <span data-assembly="profile-heading">
+            Software <em>engineer.</em>
+          </span>
+        </h2>
+        <p>
+          <span data-assembly="profile-intro">{profile.intro}</span>
+        </p>
+        <a
+          class="next portfolio-link"
+          id="resume"
+          href="/resume/"
+          aria-label="More about me"
+        >
+          <span class="portfolio-link-label" data-assembly="cta">
+            More about me
+          </span>
+          <span aria-hidden="true">↗</span>
         </a>
-        {others.map((p) => (
-          <a class="work" href={`/projects/${p.slug}/`}>
-            <strong>{p.title}</strong>
-            <small>{p.summary}</small>
-            <i aria-hidden="true">↗</i>
-          </a>
-        ))}
-      </nav>
+      </div>
+      <ProjectRail projects={rail} />
     </div>
   </section>
-  <nav class="directory" aria-label="Explore the portfolio">
-    {[
-      ["Notes", "/library/"],
-      ["Music", "/music/"],
-      ["Blog", "/blog/"],
-    ].map(([name, url]) => (
-      <a href={url}>
-        {name}
-        <i aria-hidden="true">↗</i>
-      </a>
-    ))}
-  </nav>
 </SiteLayout>
-<style>
-  h1 {
-    font: 900 clamp(3rem, 11.6vw, 10.8rem)/1 var(--font);
-    letter-spacing: -0.055em;
-    text-transform: uppercase;
-    border-bottom: 1px solid var(--rule);
-    padding-bottom: 0.12em;
-  }
-  h1 span {
-    color: transparent;
-    -webkit-text-stroke: 1.5px var(--accent);
-  }
-  .spread {
-    display: grid;
-    grid-template-columns: 0.85fr 1.28fr 0.85fr;
-    gap: clamp(20px, 3vw, 52px);
-    padding-block: 28px 40px;
-  }
-  #about {
-    align-self: center;
-  }
-  h2 {
-    font-size: clamp(2rem, 3.15vw, 3.4rem);
-    line-height: 1;
-  }
-  h2 em {
-    font:
-      italic 1.18em/0.95 Georgia,
-      serif;
-    color: var(--accent);
-  }
-  p {
-    margin: 22px 0;
-    max-width: 32ch;
-  }
-  a {
-    text-decoration: none;
-  }
-  .next,
-  .minor {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-  .next {
-    padding: 0 16px;
-    background: var(--brand);
-    color: white;
-    font-weight: 650;
-    gap: 16px;
-  }
-  .minor {
-    margin-left: 12px;
-    text-decoration: underline;
-  }
-  i {
-    font: normal 1em var(--mono);
-  }
-  .cover {
-    display: block;
-    position: relative;
-    overflow: hidden;
-    background: var(--active);
-    color: white;
-  }
-  .cover img {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1.06;
-    object-fit: cover;
-  }
-  .cover div {
-    position: absolute;
-    inset: auto 0 0;
-    padding: 42px 20px 15px;
-    background: linear-gradient(transparent, rgba(13, 13, 15, 0.95));
-  }
-  .cover strong {
-    display: block;
-    font-size: clamp(2rem, 4vw, 4.2rem);
-    line-height: 1;
-  }
-  .cover i,
-  .work i {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-  }
-  small,
-  .work-head {
-    font: 400 0.78rem/1.5 var(--mono);
-  }
-  .works {
-    border-top: 1px solid var(--rule);
-    align-self: center;
-  }
-  .work-head,
-  .work {
-    display: block;
-    border-bottom: 1px solid var(--rule);
-    padding: 16px 0;
-  }
-  .work {
-    position: relative;
-    color: var(--ink);
-    padding-right: 22px;
-  }
-  .work strong {
-    font-size: 1.18rem;
-  }
-  .work small {
-    display: block;
-    margin-top: 8px;
-    color: var(--muted);
-  }
-  .directory {
-    display: flex;
-    border-block: 1px solid var(--rule);
-  }
-  .directory a {
-    flex: 1;
-    color: var(--ink);
-    font-size: 1.3rem;
-    padding: 16px 6px;
-    display: flex;
-    justify-content: space-between;
-  }
-  .directory i {
-    color: var(--accent);
-    margin-right: 12px;
-  }
-  a:hover strong,
-  .directory a:hover {
-    text-decoration: underline;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .cover img {
-      animation: assemble 0.65s ease-out both;
-    }
-    @keyframes assemble {
-      from {
-        clip-path: inset(0 0 100% 0);
-      }
-      to {
-        clip-path: inset(0);
-      }
-    }
-  }
-  @media (max-width: 820px) {
-    .spread {
-      grid-template-columns: 1fr 1fr;
-    }
-    .works {
-      grid-column: 1/-1;
-    }
-  }
-  @media (max-width: 580px) {
-    .spread {
-      grid-template-columns: 1fr;
-    }
-    .feature {
-      grid-row: 1;
-    }
-    .cover img {
-      aspect-ratio: 1.65;
-    }
-    h1 {
-      font-size: 10.9vw;
-    }
-    .directory a {
-      font-size: 1rem;
-    }
-  }
-</style>

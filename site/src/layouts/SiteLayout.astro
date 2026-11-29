@@ -33,7 +33,7 @@ const canonical = Astro.site
     {canonical && <link rel="canonical" href={canonical} />}
     <title>{title ? `${title} · ${profile.name}` : profile.name}</title>
   </head>
-  <body>
+  <body class:list={[{ home: isHome }]}>
     <a class="skip-link" href="#main">
       Skip to content
     </a>

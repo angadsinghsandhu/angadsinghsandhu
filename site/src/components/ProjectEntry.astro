@@ -1,0 +1,58 @@
+---
+import type { Project } from "../content/editorial";
+interface Props {
+  project: Project;
+  rail?: boolean;
+  copy?: boolean;
+}
+const { project, rail = false, copy = false } = Astro.props;
+---
+
+<li class="entry">
+  <a
+    class="portfolio-link"
+    href={`/projects/${project.slug}/`}
+    tabindex={copy ? -1 : undefined}
+    aria-label={project.title}
+    aria-describedby={copy ? undefined : `summary-${project.slug}`}
+  >
+    <strong
+      class="portfolio-link-label"
+      data-assembly={rail && !copy ? "project-title" : undefined}
+    >
+      {project.title}
+    </strong>
+  </a>
+  <p id={copy ? undefined : `summary-${project.slug}`}>
+    <span data-assembly={rail && !copy ? "project-summary" : undefined}>
+      {project.summary}
+    </span>
+  </p>
+</li>
+<style>
+  .entry {
+    position: relative;
+    padding: 1.1rem 0;
+    border-block-end: var(--editorial-rule);
+    overflow-wrap: anywhere;
+  }
+  a {
+    display: inline-block;
+    color: var(--ink);
+    font-size: clamp(1.25rem, 2.4vw, 2.25rem);
+    line-height: 1.05;
+    letter-spacing: -0.021em;
+  }
+  strong {
+    font-weight: 670;
+  }
+  a::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  p {
+    margin-top: 0.6rem;
+    font: 400 clamp(0.82rem, 1.12vw, 1rem)/1.55 var(--mono);
+  }
+</style>

@@ -194,15 +194,15 @@ test("home exposes featured artwork and actions with reduced motion and JavaScri
   });
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Angad Sandhu." }),
+    page.getByRole("heading", { level: 1, name: "Angad Sandhu" }),
   ).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Featured project" }).locator("img"),
   ).toBeVisible();
+  await expect(page.getByRole("link", { name: "More about me" })).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Explore Interview" }),
+    page.getByRole("heading", { name: "Projects", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Selected work" })).toBeVisible();
   await expect(page.locator(".cover img")).toHaveCSS("animation-name", "none");
   await page.close();
 });
