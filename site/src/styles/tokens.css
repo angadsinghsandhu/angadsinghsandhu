@@ -9,9 +9,13 @@
   --accent: color-mix(in oklab, var(--brand) 59%, #fff);
   --active: #2c191b;
   --font: "Geist Variable", Geist, system-ui, sans-serif;
+  --display:
+    Impact, Haettenschweiler, "Arial Narrow", "Liberation Sans Narrow",
+    var(--font);
   --mono: "IBM Plex Mono", monospace;
   --page-inset: clamp(18px, 5vw, 54px);
   --content-width: 1200px;
+  --editorial-rule: 1px solid var(--rule);
   --target: 44px;
   --radius: 3px;
   --control-motion: 150ms;
@@ -85,6 +89,93 @@ summary {
   font: 500 0.69rem/1.5 var(--mono);
   letter-spacing: 0.09em;
   text-transform: uppercase;
+}
+
+.editorial-title {
+  font-family: var(--display);
+  font-size: clamp(2.75rem, 8vw, 6.25rem);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+
+.display-outline {
+  color: transparent;
+  -webkit-text-stroke: max(1px, 0.012em) var(--accent);
+}
+
+@media (forced-colors: active) {
+  .display-outline {
+    color: CanvasText;
+    -webkit-text-stroke: 0;
+  }
+}
+
+.portfolio-link {
+  text-decoration: none;
+}
+
+.portfolio-link-label {
+  position: relative;
+}
+
+.portfolio-link-label::after {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -0.15em;
+  block-size: 1px;
+  background: currentColor;
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--control-motion) ease;
+}
+
+.portfolio-link:focus-visible > .portfolio-link-label::after {
+  transform: scaleX(1);
+}
+
+@media (hover: hover) {
+  .portfolio-link:hover > .portfolio-link-label::after {
+    transform: scaleX(1);
+  }
+}
+
+.portfolio-link-label:dir(rtl)::after {
+  transform-origin: right center;
+}
+
+.diagonal-arrow {
+  position: relative;
+  display: inline-block;
+  inline-size: 0.58em;
+  block-size: 0.58em;
+  margin-inline-start: 0.17em;
+  color: var(--accent);
+}
+
+.diagonal-arrow::before,
+.diagonal-arrow::after {
+  position: absolute;
+  content: "";
+}
+
+.diagonal-arrow::before {
+  inset-inline-end: 0;
+  inset-block-start: 0;
+  inline-size: 66%;
+  block-size: 66%;
+  border-block-start: 0.078em solid;
+  border-inline-end: 0.078em solid;
+}
+
+.diagonal-arrow::after {
+  inset-inline-start: 0.039em;
+  inset-block-end: 0;
+  inline-size: 0.74em;
+  border-block-start: 0.078em solid;
+  transform: rotate(-45deg);
+  transform-origin: left center;
 }
 
 .actions {

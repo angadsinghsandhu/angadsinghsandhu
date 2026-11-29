@@ -3,6 +3,40 @@ export type EditorialLink = {
   href: string;
 };
 
+export const portfolioLinks = {
+  projects: { label: "Projects", href: "/projects/" },
+  interview: { label: "Interview", href: "/interview/" },
+  notes: { label: "Notes", href: "/library/" },
+  music: { label: "Music", href: "/music/" },
+  resume: { label: "Résumé", href: "/resume/" },
+  blog: { label: "Blog", href: "/blog/" },
+  movies: { label: "Movies", href: "/movies/" },
+  interesting: { label: "Interesting Stuff", href: "/interesting/" },
+} satisfies Record<string, EditorialLink>;
+
+export const primaryPortfolioLinks = [
+  portfolioLinks.projects,
+  portfolioLinks.interview,
+  portfolioLinks.notes,
+  portfolioLinks.music,
+];
+
+export const menuPortfolioLinks = [
+  portfolioLinks.projects,
+  portfolioLinks.resume,
+  portfolioLinks.notes,
+  portfolioLinks.music,
+  portfolioLinks.blog,
+  portfolioLinks.movies,
+  portfolioLinks.interesting,
+];
+
+export const footerPortfolioLinks = [
+  portfolioLinks.notes,
+  portfolioLinks.music,
+  portfolioLinks.resume,
+];
+
 type Publication = {
   status: "draft" | "approved";
 };

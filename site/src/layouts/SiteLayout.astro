@@ -4,7 +4,7 @@ import "@fontsource/ibm-plex-mono/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "../styles/tokens.css";
 import PortfolioNav from "../components/PortfolioNav.astro";
-import { profile } from "../content/editorial";
+import { footerPortfolioLinks, profile } from "../content/editorial";
 
 interface Props {
   title?: string;
@@ -17,6 +17,7 @@ const {
   description = "Portfolio of Angad Sandhu.",
   wide = false,
 } = Astro.props;
+const isHome = Astro.url.pathname === "/";
 const canonical = Astro.site
   ? new URL(Astro.url.pathname, Astro.site).href
   : undefined;
@@ -38,9 +39,18 @@ const canonical = Astro.site
     </a>
     <header class="header" data-pagefind-ignore>
       <div class="header-inner page-width">
-        <a class="brand" href="/" aria-label={profile.name}>
-          {profile.name}
-          <span aria-hidden="true">.</span>
+        <a
+          class="brand portfolio-link"
+          href="/"
+          aria-label={isHome ? `AS — ${profile.name}` : profile.name}
+        >
+          <span
+            class="portfolio-link-label"
+            data-assembly-label
+            aria-hidden="true"
+          >
+            {isHome ? "AS" : profile.name}
+          </span>
         </a>
         <PortfolioNav />
       </div>
@@ -54,14 +64,35 @@ const canonical = Astro.site
     </main>
     <footer id="contact" data-pagefind-ignore>
       <div class="footer-inner page-width">
-        <span class="label">Find me online</span>
-        <ul aria-label="Public profiles">
-          {profile.links.map(({ href, label }) => (
-            <li>
-              <a href={href}>{label}</a>
-            </li>
-          ))}
-        </ul>
+        <nav class="directory" aria-label="Portfolio directory">
+          <ul>
+            {footerPortfolioLinks.map(({ href, label }) => (
+              <li>
+                <a class="portfolio-link" href={href} aria-label={label}>
+                  <span
+                    class="portfolio-link-label"
+                    data-assembly-label
+                    aria-hidden="true"
+                  >
+                    {label}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div class="profiles">
+          <span class="label">Find me online</span>
+          <ul aria-label="Public profiles">
+            {profile.links.map(({ href, label }) => (
+              <li>
+                <a class="portfolio-link" href={href}>
+                  <span class="portfolio-link-label">{label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </footer>
   </body>
@@ -88,9 +119,8 @@ const canonical = Astro.site
     transform: none;
   }
 
-  .header,
-  footer {
-    border-block-end: 1px solid var(--rule);
+  .header {
+    border-block-end: var(--editorial-rule);
   }
 
   .header-inner {
@@ -103,17 +133,14 @@ const canonical = Astro.site
 
   .brand {
     display: inline-flex;
-    min-height: var(--target);
+    min-block-size: var(--target);
+    min-inline-size: var(--target);
     align-items: center;
     color: var(--ink);
     font-weight: 700;
     letter-spacing: -0.04em;
     text-decoration: none;
     white-space: nowrap;
-  }
-
-  .brand span {
-    color: var(--accent);
   }
 
   .main {
@@ -127,17 +154,25 @@ const canonical = Astro.site
   }
 
   footer {
-    border-block-start: 1px solid var(--rule);
-    border-block-end: none;
+    border-block-start: var(--editorial-rule);
   }
 
   .footer-inner {
     display: flex;
-    min-height: 64px;
+    flex-direction: column;
+    gap: 4px;
+    padding-block: 8px;
+  }
+
+  .directory {
+    border-block-end: var(--editorial-rule);
+  }
+
+  .profiles {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 2px 24px;
-    padding-block: 8px;
+    gap: 0 16px;
   }
 
   footer ul {
@@ -152,9 +187,15 @@ const canonical = Astro.site
 
   footer a {
     display: inline-flex;
-    min-height: var(--target);
+    min-block-size: var(--target);
+    min-inline-size: var(--target);
     align-items: center;
     color: var(--muted);
     font: 400 0.75rem/1.5 var(--mono);
+  }
+
+  .directory a {
+    color: var(--ink);
+    font-size: 0.875rem;
   }
 </style>
