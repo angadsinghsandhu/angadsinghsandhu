@@ -16,7 +16,17 @@ export type PracticeLessonProps = {
 };
 
 export function practiceLessonRevision(lesson: PracticeLesson) {
-  return createHash("sha256").update(JSON.stringify(lesson)).digest("hex");
+  const historicalLesson = {
+    ...lesson,
+    approaches: lesson.approaches.map((approach) => {
+      const historicalApproach = { ...approach };
+      delete historicalApproach.study;
+      return historicalApproach;
+    }),
+  };
+  return createHash("sha256")
+    .update(JSON.stringify(historicalLesson))
+    .digest("hex");
 }
 
 export function createPracticeLessonPaths(manifest?: PortfolioSnapshotV1) {
@@ -52,27 +62,37 @@ export function createPracticeLessonPaths(manifest?: PortfolioSnapshotV1) {
   });
 }
 
-export function numberPracticeCodeLines(html: string, approachId: string) {
+export function parsePracticeCode(html: string) {
   const tree = fromHtml(html, { fragment: true });
-  let line = 0;
-  function numberLines(node: Root | Element) {
+  const lines: Element[] = [];
+  const preformatted: Element[] = [];
+  function visit(node: Root | Element) {
     for (const child of node.children) {
       if (child.type !== "element") continue;
-      if (child.tagName === "pre") delete child.properties.tabIndex;
+      if (child.tagName === "pre") preformatted.push(child);
       if (
         child.tagName === "span" &&
         Array.isArray(child.properties.className) &&
         child.properties.className.includes("line")
       ) {
-        line++;
-        child.properties.id = `${approachId}-line-${line}`;
-        child.properties.dataPracticeLine = line;
+        lines.push(child);
       } else {
-        numberLines(child);
+        visit(child);
       }
     }
   }
-  numberLines(tree);
+  visit(tree);
+  return { tree, lines, preformatted };
+}
+
+export function numberPracticeCodeLines(html: string, approachId: string) {
+  const { tree, lines, preformatted } = parsePracticeCode(html);
+  for (const pre of preformatted) delete pre.properties.tabIndex;
+  for (const [index, line] of lines.entries()) {
+    const sourceLine = index + 1;
+    line.properties.id = `${approachId}-line-${sourceLine}`;
+    line.properties.dataPracticeLine = sourceLine;
+  }
   return toHtml(tree);
 }
 
