@@ -1,50 +1,42 @@
 ---
-import SiteLayout from "../../../layouts/SiteLayout.astro";
-import { readPreparedPracticeDiscovery } from "../../../lib/practice-discovery";
+import EditorialList from "../../../components/EditorialList.astro";
+import EditorialPage from "../../../components/EditorialPage.astro";
+import {
+  practicePatternEntries,
+  readPreparedPracticeDiscovery,
+} from "../../../lib/practice-discovery";
 
-const { paths } = await readPreparedPracticeDiscovery();
+const { paths, problems } = await readPreparedPracticeDiscovery();
+const patterns = practicePatternEntries(problems);
+const entries = paths.map(({ id, title, description, available, outline }) => ({
+  title,
+  href: `/practice/paths/${id}/`,
+  summary: `${description} ${available} of ${outline.length} targets have verified lessons.`,
+}));
 ---
 
-<SiteLayout title="Study paths" description="Explore LeetCode study sequences.">
-  <div data-pagefind-ignore>
-    <h1>Study paths</h1>
+<EditorialPage title="Study paths" summary="Explore LeetCode study sequences.">
+  <div class="discovery" data-pagefind-ignore>
     <p>
       <a href="/practice/leetcode/">LeetCode practice</a>
     </p>
-    {paths.length ? (
-      <ul>
-        {paths.map(({ id, title, description, available, outline }) => (
-          <li>
-            <h2>
-              <a href={`/practice/paths/${id}/`}>{title}</a>
-            </h2>
-            <p>{description}</p>
-            <p>
-              {available} of {outline.length} targets have verified lessons.
-            </p>
-          </li>
-        ))}
-      </ul>
+    {entries.length ? (
+      <EditorialList {entries} />
     ) : (
       <p>No study paths are available yet.</p>
     )}
+    {patterns.length > 0 && (
+      <section aria-labelledby="study-patterns">
+        <h2 id="study-patterns">Practice by pattern</h2>
+        <EditorialList entries={patterns} />
+      </section>
+    )}
   </div>
-</SiteLayout>
+</EditorialPage>
 
 <style>
-  div {
+  .discovery {
     display: grid;
-    gap: 1rem;
-  }
-
-  ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  li {
-    border-top: 1px solid var(--rule);
-    padding-block: 0.75rem;
+    gap: 18px;
   }
 </style>

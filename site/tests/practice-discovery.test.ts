@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createPracticeDiscovery,
   nextPracticeProblem,
+  practicePatternEntries,
 } from "../src/lib/practice-discovery";
 import { practiceLessonRevision } from "../src/lib/practice-lessons";
 import type { PortfolioSnapshotV1 } from "../src/lib/notes-snapshot-v1";
@@ -81,6 +82,26 @@ function fixture(rootIds: string[], nodes: Node[], id = "sequence") {
 }
 
 describe("practice discovery", () => {
+  it("links each published pattern to its first verified lesson", () => {
+    const manifest = fixture(["one"], [target("one", 1)]);
+    manifest.curriculum.problems[0]!.topics = ["hash-table"];
+    manifest.curriculum.problems[1]!.topics = ["hash-table", "sql-joins"];
+    manifest.curriculum.problems[2]!.topics = ["stack"];
+    const { problems } = createPracticeDiscovery(manifest);
+    expect(practicePatternEntries(problems)).toEqual([
+      {
+        title: "Hash table",
+        href: "/practice/leetcode/1/",
+        summary: "1. Target 1",
+      },
+      {
+        title: "SQL joins",
+        href: "/practice/leetcode/2/",
+        summary: "2. Target 2",
+      },
+    ]);
+  });
+
   it("shares a content revision across cards and paths and changes it when the lesson changes", () => {
     const manifest = fixture(["one"], [target("one", 1)]);
     const lesson = manifest.curriculum.lessons[0]!;

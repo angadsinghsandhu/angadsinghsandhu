@@ -109,6 +109,119 @@ async function readProgressChange(request: Request) {
   }
 }
 
+// Wrangler does not load CSS modules by default. Keep this subset aligned with src/styles/tokens.css.
+const accountStyles = `
+:root {
+  color-scheme: dark;
+  --obsidian: #0d0d0f;
+  --graphite: #161618;
+  --rule: #303034;
+  --ink: #f4f1ee;
+  --muted: #b6b0b4;
+  --brand: oklch(52.768% 0.21534 29.097);
+  --accent: color-mix(in oklab, var(--brand) 59%, #fff);
+  --font: "Geist Variable", Geist, system-ui, sans-serif;
+  --page-inset: clamp(18px, 5vw, 54px);
+  --target: 44px;
+  --radius: 3px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--obsidian);
+  color: var(--ink);
+  font: 400 1rem/1.55 var(--font);
+}
+main {
+  width: min(100%, 760px);
+  margin-inline: auto;
+  padding: clamp(32px, 9vw, 88px) var(--page-inset);
+}
+h1 {
+  margin: 0 0 16px;
+  font-size: clamp(2.4rem, 6.6vw, 4.25rem);
+  line-height: 1;
+  letter-spacing: -0.072em;
+}
+h2 { font-size: 1.35rem; }
+p { color: var(--muted); }
+a, button {
+  display: inline-flex;
+  min-block-size: var(--target);
+  align-items: center;
+  color: var(--accent);
+  text-underline-offset: 0.24em;
+}
+button {
+  padding-inline: 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--graphite);
+  font: inherit;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.primary {
+  padding-inline: 14px;
+  border-radius: var(--radius);
+  background: var(--brand);
+  color: white;
+  font-weight: 650;
+  text-decoration: none;
+}
+.primary:hover { background: color-mix(in oklab, var(--brand) 93%, #fff); }
+section, nav {
+  margin-block-start: 24px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--rule);
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+ul { margin: 0; padding: 0; list-style: none; }
+li { border-block-end: 1px solid var(--rule); }
+`;
+
+async function accountPage(body: string, status = 200) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(accountStyles),
+  );
+  const hash = btoa(String.fromCharCode(...new Uint8Array(digest)));
+  return new Response(
+    `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Study progress · Angad Sandhu</title>
+<style>${accountStyles}</style>
+</head>
+<body>
+<main>
+<h1>Study progress</h1>
+<a class="primary" href="/practice/leetcode/">Back to LeetCode practice</a>
+${body}
+</main>
+</body>
+</html>`,
+    {
+      status,
+      headers: privateHeaders({
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Security-Policy": `default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; style-src 'sha256-${hash}'`,
+      }),
+    },
+  );
+}
+
 function account(rows: ProgressRow[]) {
   const studied = rows
     .flatMap((row) => {
@@ -122,31 +235,14 @@ function account(rows: ProgressRow[]) {
         `<li><a href="/practice/leetcode/${number}/">LeetCode ${number}</a></li>`,
     )
     .join("");
-  return new Response(
-    `<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Study progress</title></head>
-<body>
-<main>
-<h1>Study progress</h1>
-<p>${studied.length} studied ${studied.length === 1 ? "lesson" : "lessons"}</p>
-${links ? `<ul>${links}</ul>` : "<p>No lessons marked studied yet.</p>"}
+  return accountPage(`<section aria-labelledby="saved-lessons">
+<h2 id="saved-lessons">Saved lessons</h2>
+${links ? `<p>${studied.length} studied ${studied.length === 1 ? "lesson" : "lessons"}</p><ul>${links}</ul>` : "<p>No lessons marked studied yet.</p>"}
+</section>
 <nav aria-label="Account actions">
-<a href="/practice/leetcode/">Back to LeetCode practice</a>
-<a href="/api/progress/export/">Download progress (JSON)</a>
-<form action="/account/sign-out/" method="post"><button type="submit">Sign out</button></form>
-</nav>
-</main>
-</body>
-</html>`,
-    {
-      headers: privateHeaders({
-        "Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy":
-          "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
-      }),
-    },
-  );
+<a href="${exportPath}">Download progress (JSON)</a>
+<form action="${logoutPath}" method="post"><button type="submit">Sign out</button></form>
+</nav>`);
 }
 
 export default {
@@ -214,6 +310,14 @@ export default {
           : undefined;
       return json({ version: 1, rows }, 200, headers);
     } catch {
+      if (path === accountPath)
+        return accountPage(
+          `<section aria-label="Progress unavailable">
+<p>Progress is temporarily unavailable.</p>
+<a href="${accountPath}">Try again</a>
+</section>`,
+          503,
+        );
       return json({ error: "Progress is temporarily unavailable" }, 503);
     }
   },

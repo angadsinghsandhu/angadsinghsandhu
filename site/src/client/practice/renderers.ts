@@ -1,4 +1,5 @@
 import type { TraceFrame, TraceHighlight, TraceState } from "./trace-model.js";
+import { describeTwoSumInput } from "./trace-input";
 
 const itemLimit = 24;
 const edgeLimit = 12;
@@ -311,4 +312,34 @@ export function renderTraceFrame(
   else if ("rows" in state) renderMatrix(snapshot, state, highlights);
   else renderNetwork(snapshot, state, highlights);
   container.replaceChildren(snapshot);
+}
+
+export function renderTraceInput(
+  container: HTMLElement,
+  inputJson: string,
+  stepId?: string,
+): void {
+  container.replaceChildren();
+  container.hidden = !inputJson;
+  if (!inputJson) return;
+  const input = stepId ? describeTwoSumInput(inputJson, stepId) : undefined;
+  if (!input) {
+    append(container, "pre", "trace-json", inputJson);
+    return;
+  }
+
+  const list = append(container, "ol", "trace-items");
+  list.setAttribute("aria-label", "Input values by index");
+  for (const [index, value] of input.values.entries()) {
+    const item = append(list, "li", "trace-item");
+    append(item, "span", "trace-coordinate", `Index ${index}: `);
+    append(item, "span", "trace-value", String(value));
+    mark(item, index === input.activeIndex);
+  }
+  append(
+    container,
+    "p",
+    "trace-complement",
+    `Target ${input.target} · Complement ${input.complement}`,
+  );
 }

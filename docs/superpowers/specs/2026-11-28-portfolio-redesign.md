@@ -2,7 +2,7 @@
 
 Angad approved the scroll-assembled poster and navigable inner-page preview on November 28, 2026. This document replaces the earlier wireframe and neural-layer cover directions in PR #31. The existing Portfolio + Notes release contracts still apply.
 
-[Finished desktop composition](assets/portfolio-redesign/home.webp) · [Original animated artwork](assets/portfolio-redesign/pulse.gif)
+[Finished desktop composition](assets/portfolio-redesign/home.webp) · [Original animated artwork](../../../site/src/assets/pulse.gif)
 
 ## Layout and content
 

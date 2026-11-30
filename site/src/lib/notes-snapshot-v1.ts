@@ -185,6 +185,17 @@ const transcript = z.strictObject({
     }),
   ),
 });
+const study = z.strictObject({
+  approachId: slug,
+  implementationSha256: digest,
+  traceSha256: digest,
+  examples: z.array(
+    z.strictObject({ exampleId: slug, inputJson: text.max(4096) }),
+  ),
+  lines: z.array(
+    z.strictObject({ sourceLine: z.int().positive(), text: text.max(4096) }),
+  ),
+});
 const lesson = z.strictObject({
   problemId,
   route: text.regex(/^\/practice\/leetcode\/[1-9][0-9]*\/$/),
@@ -201,6 +212,7 @@ const lesson = z.strictObject({
       codeHtml: text,
       trace: asset.extend({ url: tracePath, exampleIds: slugs }).nullable(),
       transcripts: z.array(transcript),
+      study: study.optional(),
     }),
   ),
 });

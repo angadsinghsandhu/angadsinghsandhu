@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../../../workers/progress/index.ts";
 import {
@@ -131,6 +132,49 @@ describe("private progress route", () => {
     expect(html).not.toContain('href="/practice/leetcode/2/"');
     expect(html).not.toContain("<script>");
     expect(repository.list).toHaveBeenCalledWith(owner);
+  });
+
+  it("leads the empty account with practice and authorizes only its inline stylesheet", async () => {
+    repository.list.mockResolvedValueOnce([]);
+    const response = await request("/account/");
+    const html = await response.text();
+    const practiceLink = 'href="/practice/leetcode/"';
+    expect(html).toContain(practiceLink);
+    expect(html.indexOf(practiceLink)).toBeLessThan(
+      html.indexOf("No lessons marked studied yet."),
+    );
+    expect(html).not.toContain("<ul>");
+
+    const css = /<style>([\s\S]*?)<\/style>/u.exec(html)?.[1];
+    expect(css).toBeDefined();
+    const digest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(css),
+    );
+    const hash = Buffer.from(digest).toString("base64");
+    expect(response.headers.get("Content-Security-Policy")).toBe(
+      `default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; style-src 'sha256-${hash}'`,
+    );
+    expect(css).not.toMatch(/@import|url\(/u);
+    const tokens = readFileSync(
+      new URL("../../../src/styles/tokens.css", import.meta.url),
+      "utf8",
+    );
+    const shared = css?.match(/--[\w-]+:[^;]+;/gu) ?? [];
+    expect(shared).toContain("--obsidian: #0d0d0f;");
+    for (const declaration of shared) expect(tokens).toContain(declaration);
+  });
+
+  it("offers an account retry after a database failure without revealing internal details", async () => {
+    repository.list.mockRejectedValueOnce(new Error("private database detail"));
+    const response = await request("/account/");
+    const html = await response.text();
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Content-Type")).toMatch(/text\/html/u);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(html).toContain('href="/account/"');
+    expect(html).toContain('href="/practice/leetcode/"');
+    expect(html).not.toContain("private database detail");
   });
 
   it("starts sign-in only on the account page and clears the session on same-origin sign-out", async () => {

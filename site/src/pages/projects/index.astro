@@ -1,19 +1,24 @@
 ---
-import EditorialList from "../../components/EditorialList.astro";
+import ProjectEntry from "../../components/ProjectEntry.astro";
 import EditorialPage from "../../components/EditorialPage.astro";
 import { publishedProjects } from "../../content/catalog";
-
-const entries = publishedProjects.map(({ slug, title, summary }) => ({
-  href: `/projects/${slug}/`,
-  title,
-  summary,
-}));
 ---
 
 <EditorialPage title="Projects">
-  {entries.length ? (
-    <EditorialList entries={entries} />
+  {publishedProjects.length ? (
+    <ul>
+      {publishedProjects.map((project) => (
+        <ProjectEntry project={project} />
+      ))}
+    </ul>
   ) : (
     <p>No projects published yet.</p>
   )}
 </EditorialPage>
+<style>
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+</style>

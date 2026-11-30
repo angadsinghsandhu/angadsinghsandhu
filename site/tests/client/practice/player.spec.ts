@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { build } from "vite";
@@ -81,6 +82,8 @@ const fixture = `<!doctype html>
       <p data-player-step></p>
       <p data-player-explanation></p>
       <p data-player-code-lines></p>
+      <pre data-player-active-code></pre>
+      <pre data-player-result hidden></pre>
       <div data-player-state></div>
     </div>
   </div>
@@ -167,6 +170,10 @@ test("loads on keyboard activation and keeps focus during setup and stepping", a
   const example = page.getByLabel("Example");
   await expect(example).toBeFocused();
   await expect(step(page)).toHaveText("Step 1 of 4");
+  await expect(page.locator("[data-player-active-code]")).toHaveText(
+    "first line",
+  );
+  await expect(page.locator("[data-player-result]")).toBeHidden();
   expect(requests).toEqual([origin + tracePath]);
   await expect(
     page.locator("[data-player-state] .trace-highlight"),
@@ -188,6 +195,8 @@ test("loads on keyboard activation and keeps focus during setup and stepping", a
   await expect(step(page)).toHaveText("Step 1 of 4");
   await example.selectOption("graph");
   await expect(step(page)).toHaveText("Step 1 of 1");
+  await expect(page.locator("[data-player-result]")).toHaveText("0");
+  await expect(page.locator("[data-player-result]")).toBeVisible();
   await expect(page.locator(".trace-current-line")).toHaveCount(2);
   await expect(
     page.locator("[data-player-state] .trace-highlight"),
@@ -285,4 +294,148 @@ test("reports corrupt or stalled responses while leaving the transcript and retr
   ).toBeVisible();
   await load.press("Enter");
   await expect(step(page)).toHaveText("Step 1 of 4");
+});
+
+const pairedPages = process.env.PORTFOLIO_PAIRED_PREVIEW_DIR;
+const pilotIds = [1, 3, 20, 64, 98, 127, 146, 175];
+const hasStudy = process.env.PORTFOLIO_TEST_STUDY === "1";
+
+test.describe("paired lesson workspace", () => {
+  test.skip(!pairedPages, "Requires certified Pages and Worker output");
+
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/practice-traces/*.json", async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (!/^\/practice-traces\/[a-f0-9]{64}\.json$/u.test(path)) {
+        await route.abort();
+        return;
+      }
+      await route.fulfill({
+        path: join(dirname(pairedPages!), "worker-assets", path.slice(1)),
+        contentType: "application/json",
+      });
+    });
+  });
+
+  test("keeps all 51 static transcripts and raw anchors available without JavaScript", async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      baseURL,
+      javaScriptEnabled: false,
+    });
+    try {
+      const page = await context.newPage();
+      await page.setViewportSize({ width: 320, height: 780 });
+      let transcripts = 0;
+      let inputs = 0;
+      for (const id of pilotIds) {
+        expect((await page.goto(`/practice/leetcode/${id}/`))?.status()).toBe(
+          200,
+        );
+        transcripts += await page.locator("[data-practice-example]").count();
+        inputs += await page.locator("[data-study-input]").count();
+        const link = page.locator("[data-practice-step-line]").first();
+        const hash = await link.getAttribute("href");
+        expect(hash).toBeTruthy();
+        await link.click();
+        await expect(page.locator(hash!)).toBeVisible();
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+          String(id),
+        ).toBe(true);
+      }
+      expect(transcripts).toBe(51);
+      expect(inputs).toBe(hasStudy ? 51 : 0);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("loads all 14 verified packages into their lesson workspaces", async ({
+    page,
+  }) => {
+    let players = 0;
+    for (const id of pilotIds) {
+      await page.goto(`/practice/leetcode/${id}/`);
+      const workspaces = await page.locator("[data-trace-player]").all();
+      for (const workspace of workspaces) {
+        await workspace
+          .getByRole("button", { name: "Load interactive trace" })
+          .click();
+        await expect(
+          workspace.locator("[data-player-active-code]"),
+        ).not.toBeEmpty();
+        await expect(
+          workspace.getByRole("region", { name: "Execution state" }),
+        ).toBeVisible();
+        players++;
+      }
+    }
+    expect(players).toBe(14);
+  });
+
+  test("plays the actual Two Sum lookup and insertion and displays the verified result", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 780 });
+    await page.goto("/practice/leetcode/1/");
+    await page.addStyleTag({ content: "html { font-size: 200%; }" });
+    const approach = page.locator('[data-practice-approach="complement-hash"]');
+    if (hasStudy) {
+      await expect(
+        approach.getByRole("heading", { name: "Example input" }),
+      ).toBeVisible();
+      await approach
+        .getByText("Solver lines used in the walkthrough", { exact: true })
+        .click();
+      await expect(
+        approach.locator("[data-study-mapped-line='140']"),
+      ).toHaveText("earlier = seen.get(needed)");
+    }
+    await approach
+      .getByRole("button", { name: "Load interactive trace" })
+      .click();
+    await approach
+      .getByRole("combobox", { name: "Example", exact: true })
+      .selectOption("distinct-duplicates");
+    const current = approach.locator("[data-player-active-code]");
+    const next = approach.getByRole("button", { name: "Next" });
+    await expect(current).toHaveText("earlier = seen.get(needed)");
+    await expect(approach.locator("[data-player-result]")).toBeHidden();
+    if (hasStudy) {
+      await expect(
+        approach.locator("[data-player-input] .trace-highlight"),
+      ).toContainText("Index 0");
+      await expect(approach.locator("[data-player-input]")).toContainText(
+        "Complement 6",
+      );
+    }
+    await next.click();
+    await expect(current).toHaveText("seen[value] = index");
+    await expect(approach.getByRole("table")).toContainText("6");
+    for (let step = 0; step < 3; step++) await next.click();
+    await expect(approach.locator("[data-player-result]")).toHaveText(
+      "Result [0,2]",
+    );
+    if (hasStudy)
+      await expect(
+        approach.locator("[data-player-input] .trace-highlight"),
+      ).toContainText("Index 2");
+
+    await approach.getByRole("button", { name: "Previous" }).click();
+    await expect(approach.locator("[data-player-result]")).toBeHidden();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.goto("/practice/leetcode/1/#approach-complement-hash-line-140");
+    await expect(
+      page.locator("#approach-complement-hash-line-140"),
+    ).toBeVisible();
+  });
 });

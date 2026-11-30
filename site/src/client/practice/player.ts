@@ -3,7 +3,7 @@ import {
   type PlaybackController,
   type PlaybackState,
 } from "./playback";
-import { renderTraceFrame } from "./renderers";
+import { renderTraceFrame, renderTraceInput } from "./renderers";
 import type { AlgorithmTrace, TraceFrame } from "./trace-model";
 
 type Transcript = {
@@ -77,6 +77,17 @@ function readPublishedTranscript(approach: HTMLElement) {
   return { transcripts, steps };
 }
 
+function formatResult(value: AlgorithmTrace["result"]): string {
+  try {
+    const text = JSON.stringify(value);
+    return text.length > 4096
+      ? "Result exceeds the inline display limit."
+      : text;
+  } catch {
+    return "Result exceeds the inline display limit.";
+  }
+}
+
 export function mountTracePlayer(root: HTMLElement): void {
   const approach = root.closest<HTMLElement>("[data-practice-approach]");
   if (!approach) return;
@@ -103,6 +114,26 @@ export function mountTracePlayer(root: HTMLElement): void {
     "[data-player-code-lines]",
   )!;
   const snapshot = root.querySelector<HTMLElement>("[data-player-state]")!;
+  const currentCode = root.querySelector<HTMLElement>(
+    "[data-player-active-code]",
+  );
+  const input = root.querySelector<HTMLElement>("[data-player-input]");
+  const result = root.querySelector<HTMLElement>("[data-player-result]");
+  const authoredInputs = new Map(
+    Array.from(
+      approach.querySelectorAll<HTMLElement>("[data-study-input]"),
+      (element) => [element.dataset.studyInput!, element.textContent],
+    ),
+  );
+  const mappedLines = new Map(
+    Array.from(
+      approach.querySelectorAll<HTMLElement>("[data-study-mapped-line]"),
+      (line) => [Number(line.dataset.studyMappedLine), line.textContent],
+    ),
+  );
+  const isTwoSumLookup =
+    root.dataset.problemId === "leetcode:1" &&
+    root.dataset.approachId === "complement-hash";
   const document = root.ownerDocument;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const playbackUnavailable = root.querySelector<HTMLElement>(
@@ -149,6 +180,25 @@ export function mountTracePlayer(root: HTMLElement): void {
         line.classList.remove("trace-current-line");
       markedLines = frame.codeLines.map((line) => code.get(line)!);
       for (const line of markedLines) line.classList.add("trace-current-line");
+      if (currentCode)
+        currentCode.textContent = frame.codeLines
+          .map((line) => mappedLines.get(line) ?? code.get(line)!.textContent)
+          .join("\n");
+
+      const trace = traces[example.selectedIndex]!;
+      if (input)
+        renderTraceInput(
+          input,
+          authoredInputs.get(trace.exampleId) ?? "",
+          isTwoSumLookup ? frame.stepId : undefined,
+        );
+      if (result) {
+        const output =
+          state.index === state.total - 1 ? formatResult(trace.result) : "";
+        result.hidden = !output;
+        const code = result.querySelector("code") ?? result;
+        code.textContent = output;
+      }
 
       markedStep?.removeAttribute("aria-current");
       markedStep = published.steps[example.selectedIndex]![state.index]!;

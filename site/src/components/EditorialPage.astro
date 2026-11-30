@@ -13,12 +13,12 @@ const { title, summary, parent } = Astro.props;
 <SiteLayout title={title} description={summary}>
   <article>
     {parent && (
-      <a class="label parent" href={parent.href}>
-        {parent.title}
+      <a class="label parent portfolio-link" href={parent.href}>
+        <span class="portfolio-link-label">{parent.title}</span>
       </a>
     )}
     <header>
-      <h1>{title}</h1>
+      <h1 class="editorial-title">{title}</h1>
       {summary && <p>{summary}</p>}
     </header>
     <div class="content">
@@ -32,6 +32,11 @@ const { title, summary, parent } = Astro.props;
     display: inline-flex;
     min-height: var(--target);
     align-items: center;
+  }
+
+  header {
+    padding-block: clamp(16px, 4vw, 36px);
+    border-block: var(--editorial-rule);
   }
 
   header p {

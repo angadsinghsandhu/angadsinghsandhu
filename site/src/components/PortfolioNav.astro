@@ -1,43 +1,52 @@
 ---
+import {
+  menuPortfolioLinks,
+  portfolioLinks,
+  primaryPortfolioLinks,
+} from "../content/editorial";
+
 const pathname = Astro.url.pathname.replace(/\/index\.html$/u, "/");
-const primary = [
-  { label: "Work", href: "/projects/", wide: true },
-  { label: "Interview", href: "/interview/", wide: false },
-  { label: "Notes", href: "/library/", wide: true },
-  { label: "Music", href: "/music/", wide: true },
-];
-const menu = [
-  { label: "Projects", href: "/projects/" },
-  { label: "Résumé", href: "/resume/" },
-  { label: "Notes", href: "/library/", wide: true },
-  { label: "Music", href: "/music/", wide: true },
-  { label: "Blog", href: "/blog/" },
-  { label: "Movies", href: "/movies/" },
-  { label: "Interesting Stuff", href: "/interesting/" },
-];
 ---
 
 <nav aria-label="Portfolio">
-  {primary.map(({ label, href, wide }) => (
+  {primaryPortfolioLinks.map((link) => (
     <a
-      class:list={["nav-link", { wide }]}
-      href={href}
-      aria-current={pathname === href ? "page" : undefined}
+      class:list={[
+        "nav-link portfolio-link",
+        { wide: link !== portfolioLinks.interview },
+      ]}
+      href={link.href}
+      aria-label={link.label}
+      aria-current={pathname === link.href ? "page" : undefined}
     >
-      {label}
+      <span class="portfolio-link-label" data-assembly-label aria-hidden="true">
+        {link.label}
+      </span>
     </a>
   ))}
   <details>
-    <summary>Menu</summary>
+    <summary aria-label="Menu">
+      <span data-assembly-label aria-hidden="true">
+        Menu
+      </span>
+    </summary>
     <ul>
-      {menu.map(({ label, href, wide }) => (
-        <li class:list={[{ alternate: wide }]}>
+      {menuPortfolioLinks.map((link) => (
+        <li
+          class:list={[
+            {
+              alternate: primaryPortfolioLinks.some(
+                (primary) => primary === link,
+              ),
+            },
+          ]}
+        >
           <a
-            class="nav-link"
-            href={href}
-            aria-current={pathname === href ? "page" : undefined}
+            class="nav-link portfolio-link"
+            href={link.href}
+            aria-current={pathname === link.href ? "page" : undefined}
           >
-            {label}
+            <span class="portfolio-link-label">{link.label}</span>
           </a>
         </li>
       ))}
@@ -49,16 +58,18 @@ const menu = [
   nav {
     display: flex;
     align-items: center;
+    margin-inline-start: auto;
     gap: 3px;
     font-size: 0.94rem;
   }
 
   .nav-link,
   summary {
-    min-height: var(--target);
+    min-block-size: var(--target);
+    min-inline-size: var(--target);
     padding: 10px 9px;
     color: var(--ink);
-    line-height: 24px;
+    line-height: 1.5;
     text-decoration: none;
     white-space: nowrap;
     transition:
@@ -92,6 +103,11 @@ const menu = [
     border: 1px solid var(--rule);
     background: var(--graphite);
     list-style: none;
+  }
+
+  li .nav-link {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .alternate {

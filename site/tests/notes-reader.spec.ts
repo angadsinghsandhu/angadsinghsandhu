@@ -258,32 +258,37 @@ test.describe("validated archive", () => {
     }
   });
 
-  test("mobile reader supports Browse, Search and On this page by keyboard", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 320, height: 720 });
-    await page.goto(chapter);
-    const browse = page.getByRole("button", { name: "Browse", exact: true });
-    await browse.focus();
-    await page.keyboard.press("Enter");
-    await expect(
-      page.getByRole("link", { name: "Folder tree", exact: true }).first(),
-    ).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(browse).toBeFocused();
-    await expect(
-      page.getByRole("link", { name: "Search", exact: true }),
-    ).toHaveAttribute("href", "/search/");
-    await page
-      .getByText("On this page", { exact: true })
-      .filter({ visible: true })
-      .click();
-    await page.getByRole("link", { name: "Tensor Broadcasting" }).click();
-    await expect(page).toHaveURL(/#tensor-broadcasting$/);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-    ).toBe(320);
-  });
+  for (const textSize of [100, 200]) {
+    test(`mobile reader supports Browse, Search and On this page at ${textSize}% text`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 720 });
+      await page.goto(chapter);
+      await page.addStyleTag({ content: `html { font-size: ${textSize}% }` });
+      const browse = page.getByRole("button", { name: "Browse", exact: true });
+      await browse.focus();
+      await page.keyboard.press("Enter");
+      await expect(
+        page.getByRole("link", { name: "Folder tree", exact: true }).first(),
+      ).toBeVisible();
+      const dialog = page.getByRole("dialog");
+      expect((await dialog.boundingBox())!.width).toBeLessThanOrEqual(320);
+      await page.keyboard.press("Escape");
+      await expect(browse).toBeFocused();
+      await expect(
+        page.getByRole("link", { name: "Search", exact: true }),
+      ).toHaveAttribute("href", "/search/");
+      await page
+        .getByText("On this page", { exact: true })
+        .filter({ visible: true })
+        .click();
+      await page.getByRole("link", { name: "Tensor Broadcasting" }).click();
+      await expect(page).toHaveURL(/#tensor-broadcasting$/);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(320);
+    });
+  }
 
   for (const width of [768, 1280]) {
     test(`reader content and fragment stay usable at ${width}px`, async ({
@@ -300,6 +305,68 @@ test.describe("validated archive", () => {
       ).toBe(width);
     });
   }
+
+  test("archive indexes reflow at 200% text and link into each scope", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    for (const route of [
+      "/library/topics/",
+      "/library/collections/",
+      "/library/paths/",
+      "/library/books/",
+      folder,
+    ]) {
+      await page.goto(route);
+      await page.addStyleTag({ content: "html { font-size: 200% }" });
+      await expect(page.locator(".library-content h1")).toBeVisible();
+      if (route === "/library/topics/") {
+        await page
+          .getByRole("navigation", { name: "Topic tree" })
+          .locator("summary")
+          .first()
+          .click();
+      }
+      await expect(
+        page
+          .locator(
+            ".library-content :is(.organization-tree, .section-cards, .entry-list) a[href]",
+          )
+          .first(),
+      ).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        route,
+      ).toBe(320);
+    }
+  });
+
+  test("wide tables and code scroll within keyboard-accessible reader regions", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    for (const [route, name] of [
+      [book, "Data table"],
+      [chapter, "Code or stored notebook output"],
+    ] as const) {
+      await page.goto(route);
+      await page.addStyleTag({ content: "html { font-size: 200% }" });
+      const regions = page.getByRole("region", { name, exact: true });
+      const index = await regions.evaluateAll((nodes) =>
+        nodes.findIndex((node) => node.scrollWidth > node.clientWidth),
+      );
+      expect(index, route).toBeGreaterThanOrEqual(0);
+      await regions.nth(index).focus();
+      await page.keyboard.press("ArrowRight");
+      await expect
+        .poll(() => regions.nth(index).evaluate((node) => node.scrollLeft))
+        .toBeGreaterThan(0);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        route,
+      ).toBe(320);
+    }
+  });
 
   test("organization links keep book chapters and React project trees", async ({
     page,
@@ -366,6 +433,7 @@ test.describe("validated archive", () => {
   test("PDF preview renders a real page and offers original source fallback", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
     await page.goto(pdf);
     const preview = page.getByRole("region", {
       name: "PDF preview",

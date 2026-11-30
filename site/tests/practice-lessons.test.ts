@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import { expect, it } from "vitest";
 import {
   createPracticeLessonPaths,
   numberPracticeCodeLines,
+  practiceLessonRevision,
   preparePracticeProse,
 } from "../src/lib/practice-lessons";
 import { portfolioSnapshotV1 } from "../src/lib/notes-snapshot-v1";
@@ -89,4 +91,50 @@ it("puts the author title anchor on the page title and labels overflow regions",
     headings: [{ id: "approaches", text: "Approaches", depth: 2 }],
     html: '<p>Find the indices.</p><div class="scroll-region" role="region" aria-label="Code" tabindex="0"><pre><code>x</code></pre></div>',
   });
+});
+
+it("preserves the exact historical revision when enriching a lesson with study data", () => {
+  const lesson = {
+    headings: [],
+    bodyHtml: "<p>Try two values.</p>",
+    route: "/practice/leetcode/1/",
+    problemId: "leetcode:1",
+    status: "verified" as const,
+    approaches: [
+      {
+        codeHtml: "<pre>return 1</pre>",
+        id: "example",
+        title: "Example",
+        language: "python" as const,
+        implementationSha256: "1".repeat(64),
+        entryPoint: null,
+        trace: null,
+        transcripts: [],
+      },
+    ],
+  };
+  const previousRevision = createHash("sha256")
+    .update(JSON.stringify(lesson))
+    .digest("hex");
+  const approach = lesson.approaches[0]!;
+  const enriched = {
+    ...lesson,
+    approaches: [
+      {
+        study: {
+          approachId: approach.id,
+          implementationSha256: approach.implementationSha256,
+          traceSha256: "2".repeat(64),
+          examples: [],
+          lines: [],
+        },
+        ...approach,
+      },
+    ],
+  };
+
+  expect(practiceLessonRevision(lesson)).toBe(previousRevision);
+  expect(practiceLessonRevision(enriched)).toBe(previousRevision);
+  enriched.approaches[0]!.implementationSha256 = "3".repeat(64);
+  expect(practiceLessonRevision(enriched)).not.toBe(previousRevision);
 });
