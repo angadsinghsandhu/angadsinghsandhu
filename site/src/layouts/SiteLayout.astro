@@ -18,6 +18,7 @@ const {
   wide = false,
 } = Astro.props;
 const isHome = Astro.url.pathname === "/";
+const Stage = isHome ? "div" : Fragment;
 const canonical = Astro.site
   ? new URL(Astro.url.pathname, Astro.site).href
   : undefined;
@@ -34,67 +35,70 @@ const canonical = Astro.site
     <title>{title ? `${title} · ${profile.name}` : profile.name}</title>
   </head>
   <body class:list={[{ home: isHome }]}>
-    <a class="skip-link" href="#main">
-      Skip to content
-    </a>
-    <header class="header" data-pagefind-ignore>
-      <div class="header-inner page-width">
-        <a
-          class="brand portfolio-link"
-          href="/"
-          aria-label={isHome ? `AS — ${profile.name}` : profile.name}
-        >
-          <span
-            class="portfolio-link-label"
-            data-assembly-label
-            aria-hidden="true"
+    <Stage class={isHome ? "assembly-stage" : undefined}>
+      <a class="skip-link" href="#main">
+        Skip to content
+      </a>
+      <header class="header" data-pagefind-ignore>
+        <div class="header-inner page-width">
+          <a
+            class="brand portfolio-link"
+            href="/"
+            aria-label={isHome ? `AS — ${profile.name}` : profile.name}
           >
-            {isHome ? "AS" : profile.name}
-          </span>
-        </a>
-        <PortfolioNav />
-      </div>
-    </header>
-    <main
-      class:list={["main page-width", { "main--wide": wide }]}
-      id="main"
-      tabindex="-1"
-    >
-      <slot />
-    </main>
-    <footer id="contact" data-pagefind-ignore>
-      <div class="footer-inner page-width">
-        <nav class="directory" aria-label="Portfolio directory">
-          <ul>
-            {footerPortfolioLinks.map(({ href, label }) => (
-              <li>
-                <a class="portfolio-link" href={href} aria-label={label}>
-                  <span
-                    class="portfolio-link-label"
-                    data-assembly-label
-                    aria-hidden="true"
-                  >
-                    {label}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div class="profiles">
-          <span class="label">Find me online</span>
-          <ul aria-label="Public profiles">
-            {profile.links.map(({ href, label }) => (
-              <li>
-                <a class="portfolio-link" href={href}>
-                  <span class="portfolio-link-label">{label}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+            <span
+              class="portfolio-link-label"
+              data-assembly-label
+              aria-hidden="true"
+            >
+              {isHome ? "AS" : profile.name}
+            </span>
+          </a>
+          <PortfolioNav />
         </div>
-      </div>
-    </footer>
+      </header>
+      <main
+        class:list={["main page-width", { "main--wide": wide }]}
+        id="main"
+        tabindex="-1"
+      >
+        <slot />
+      </main>
+      <footer id="contact" data-pagefind-ignore>
+        <div class="footer-inner page-width">
+          <nav class="directory" aria-label="Portfolio directory">
+            <ul>
+              {footerPortfolioLinks.map(({ href, label }) => (
+                <li>
+                  <a class="portfolio-link" href={href} aria-label={label}>
+                    <span
+                      class="portfolio-link-label"
+                      data-assembly-label
+                      aria-hidden="true"
+                    >
+                      {label}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div class="profiles">
+            <span class="label">Find me online</span>
+            <ul aria-label="Public profiles">
+              {profile.links.map(({ href, label }) => (
+                <li>
+                  <a class="portfolio-link" href={href}>
+                    <span class="portfolio-link-label">{label}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </footer>
+      <slot name="assembly-controls" />
+    </Stage>
   </body>
 </html>
 

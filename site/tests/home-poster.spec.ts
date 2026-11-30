@@ -30,7 +30,7 @@ test("a completed rail pauses in place and keeps its focused row in view", async
   await page.setViewportSize({ width: 1374, height: 916 });
   await page.goto("/");
   const rail = page.locator("[data-project-rail]");
-  await rail.evaluate((el) => el.setAttribute("data-loop-ready", ""));
+  await page.getByRole("button", { name: "Skip assembly" }).click();
   const track = rail.locator(".track");
   const position = () => track.evaluate((el) => getComputedStyle(el).transform);
   await expect.poll(position).not.toBe("none");

@@ -1,6 +1,7 @@
 ---
-import pulse from "../../../docs/superpowers/specs/assets/portfolio-redesign/pulse.gif?url";
+import pulse from "../assets/pulse.gif?url";
 import still from "../assets/pulse-still.webp";
+import HomeAssembly from "../components/HomeAssembly.astro";
 import ProjectRail from "../components/ProjectRail.astro";
 import { publishedProjects } from "../content/catalog";
 import { profile } from "../content/editorial";
@@ -74,4 +75,5 @@ if (featured) rail.push(featured);
       <ProjectRail projects={rail} />
     </div>
   </section>
+  <HomeAssembly slot="assembly-controls" />
 </SiteLayout>

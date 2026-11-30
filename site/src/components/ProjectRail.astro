@@ -69,9 +69,12 @@ const { projects } = Astro.props;
     display: none;
   }
   @media (min-width: 841px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .rail[data-repeat][data-loop-ready] .window {
+    .rail[data-repeat]:is([data-assembling], [data-loop-ready]) .window {
       overflow: clip;
-      max-height: clamp(18rem, 31vw, 32rem);
+      max-height: min(clamp(18rem, 31vw, 32rem), 36svh);
+    }
+    .rail[data-repeat][data-writing-rows] .window {
+      overflow: hidden;
     }
     .rail[data-repeat][data-loop-ready] .track {
       position: relative;
@@ -82,7 +85,7 @@ const { projects } = Astro.props;
       inset: 100% 0 auto;
       display: block;
     }
-    .rail[data-loop-ready] button {
+    .rail:is([data-assembling], [data-loop-ready]) button {
       display: inline-flex;
       min-height: var(--target);
       align-items: center;
@@ -90,6 +93,9 @@ const { projects } = Astro.props;
       background: transparent;
       font: 400 0.75rem var(--mono);
       color: var(--muted);
+    }
+    .rail[data-assembling]:not([data-loop-ready]) button {
+      visibility: hidden;
     }
     .rail:is(:hover, :focus-within, [data-paused]) .track {
       animation-play-state: paused !important;
