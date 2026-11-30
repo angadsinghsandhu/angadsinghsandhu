@@ -17,6 +17,14 @@
   text-wrap: balance;
 }
 
+.library-content h1:not(.reader-body h1, .reader-header h1) {
+  padding-block: 0.3em;
+  border-block: var(--editorial-rule);
+  font: 900 clamp(2.75rem, 6vw, 5rem)/1 var(--editorial-display);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
 .library-content {
   min-width: 0;
 }
@@ -177,10 +185,8 @@
 
 .section-card {
   display: block;
-  padding: 1.25rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  background: var(--graphite);
+  padding: 1rem 0;
+  border-block-start: var(--editorial-rule);
   text-decoration: none;
 }
 
@@ -188,6 +194,10 @@
 .section-card h3 {
   margin-block-end: 0.5rem;
   font-size: 1.15rem;
+}
+
+.section-card:is(:hover, :focus-visible) :is(h2, h3) {
+  text-decoration: underline;
 }
 
 .section-card p {

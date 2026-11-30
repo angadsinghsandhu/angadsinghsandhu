@@ -160,7 +160,8 @@ test("editorial pages fit long titles and retain sparse states at 320px", async 
   });
   await expect(title).toHaveCSS("text-transform", "uppercase");
   await page.addStyleTag({
-    content: ':root { --display: "Unavailable display font", var(--font); }',
+    content:
+      ':root { --editorial-display: "Unavailable display font", var(--font); }',
   });
   expect(await page.locator("html").evaluate((root) => root.scrollWidth)).toBe(
     320,

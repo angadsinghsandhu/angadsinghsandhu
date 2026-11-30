@@ -1,3 +1,10 @@
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("../assets/barlow-condensed-900-latin.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --obsidian: #0d0d0f;
@@ -12,6 +19,7 @@
   --display:
     Impact, Haettenschweiler, "Arial Narrow", "Liberation Sans Narrow",
     var(--font);
+  --editorial-display: "Barlow Condensed", var(--display);
   --mono: "IBM Plex Mono", monospace;
   --page-inset: clamp(18px, 5vw, 54px);
   --content-width: 1200px;
@@ -92,7 +100,8 @@ summary {
 }
 
 .editorial-title {
-  font-family: var(--display);
+  font-family: var(--editorial-display);
+  font-weight: 900;
   font-size: clamp(2.75rem, 8vw, 6.25rem);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;

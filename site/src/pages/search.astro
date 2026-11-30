@@ -13,13 +13,7 @@ const { available } = await readPreparedCatalog();
   <Breadcrumbs title="Search" />
   <h1>Search</h1>
   {available ? (
-    <>
-      <p>
-        Choose All files to include project code, supplemental references, and
-        outlines. PDF and slide results include their metadata.
-      </p>
-      <Search />
-    </>
+    <Search />
   ) : (
     <p>Search becomes available when the Notes library is published.</p>
   )}

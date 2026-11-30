@@ -3,12 +3,12 @@
   min-width: 0;
 }
 .reader-column {
-  max-width: 72ch;
+  width: min(100%, 68ch);
   margin: 0 auto;
 }
 .reader-header {
-  border-bottom: 1px solid var(--color-border);
-  padding-bottom: 1rem;
+  border-block: var(--editorial-rule);
+  padding-block: 1rem;
   margin-bottom: 2rem;
 }
 .reader-header .entry-meta {
@@ -17,7 +17,7 @@
 .reader-body {
   min-width: 0;
   font-size: 1rem;
-  line-height: 1.6;
+  line-height: 1.7;
 }
 .reader-body p {
   color: var(--ink);

@@ -28,3 +28,20 @@ const { resume } = profile;
     <p>The résumé is being prepared for publication.</p>
   )}
 </EditorialPage>
+
+<style>
+  section {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 0.75rem 2rem;
+    padding-block-start: 1rem;
+    border-block-start: var(--editorial-rule);
+  }
+  ul {
+    display: grid;
+    gap: 0.625rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>
