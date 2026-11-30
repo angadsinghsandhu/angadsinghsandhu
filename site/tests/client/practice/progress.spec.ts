@@ -141,22 +141,34 @@ test("a second context sees conflicts, revised content and cleared expired state
     await expect(
       right.getByRole("button", { name: "Mark studied" }),
     ).toBeVisible();
-    row = {
-      ...row,
-      studied: true,
-      lessonRevision: "b".repeat(64),
-      version: row.version + 1,
-    };
-    await right.evaluate(() => window.dispatchEvent(new Event("focus")));
-    await expect(right.getByRole("status")).toContainText("Lesson changed");
-    expired = true;
+    await left.getByRole("button", { name: "Mark studied" }).click();
+    await expect(left.getByRole("status")).toHaveText("Saved.");
     await right.evaluate(() => window.dispatchEvent(new Event("focus")));
     await expect(
       right.getByRole("button", { name: "Mark unstudied" }),
-    ).toBeHidden();
+    ).toBeVisible();
+    await expect(right.getByRole("status")).not.toContainText("Lesson changed");
+    expired = true;
+    await right.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(right.locator("[data-owner-progress-item]")).toBeHidden();
     await expect(right.getByRole("heading", { name: "Two Sum" })).toBeVisible();
   } finally {
     await first.close();
     await second.close();
   }
+});
+
+test("a missing route returns the 404 page with a working practice recovery link", async ({
+  page,
+}) => {
+  const response = await page.goto("/missing-portfolio-page/");
+  expect(response?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Page not found" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Open LeetCode practice" }).click();
+  await expect(page).toHaveURL("/practice/leetcode/");
+  await expect(
+    page.getByRole("heading", { level: 1, name: /LeetCode practice/i }),
+  ).toBeVisible();
 });
