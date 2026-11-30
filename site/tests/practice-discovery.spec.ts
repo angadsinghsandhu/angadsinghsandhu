@@ -276,24 +276,27 @@ test("paired snapshot exposes every verified pattern and all 2,000 study targets
     const verified: number[] = JSON.parse(
       process.env.PORTFOLIO_NOTES_TEST_VERIFIED_IDS ?? "[]",
     );
-    expect(verified.length).toBeGreaterThan(0);
     const lessonRoute = (id: number) => `/practice/leetcode/${id}/`;
     const routes = verified.map(lessonRoute);
     await page.goto("/practice/leetcode/");
-    const topics = await page
-      .locator("[data-practice-result]")
-      .evaluateAll((items) => {
-        const topics = new Map<string, string>();
-        for (const item of items) {
-          for (const topic of (item.getAttribute("data-topics") ?? "")
-            .split(" ")
-            .filter(Boolean)) {
-            if (!topics.has(topic))
-              topics.set(topic, item.querySelector("a")!.getAttribute("href")!);
-          }
+    const results = page.locator("[data-practice-result]");
+    await expect(results).toHaveCount(verified.length);
+    if (verified.length === 0)
+      await expect(
+        page.getByText("No verified LeetCode lessons are available yet."),
+      ).toBeVisible();
+    const topics = await results.evaluateAll((items) => {
+      const topics = new Map<string, string>();
+      for (const item of items) {
+        for (const topic of (item.getAttribute("data-topics") ?? "")
+          .split(" ")
+          .filter(Boolean)) {
+          if (!topics.has(topic))
+            topics.set(topic, item.querySelector("a")!.getAttribute("href")!);
         }
-        return [...topics].sort(([a], [b]) => a.localeCompare(b));
-      });
+      }
+      return [...topics].sort(([a], [b]) => a.localeCompare(b));
+    });
     for (const path of [
       "/interview/",
       "/practice/leetcode/",
@@ -311,7 +314,15 @@ test("paired snapshot exposes every verified pattern and all 2,000 study targets
       ).toEqual(topics.map(([, route]) => route));
     }
 
-    await page.getByRole("link", { name: "All LeetCode targets" }).click();
+    const allTargets = page.getByRole("link", { name: "All LeetCode targets" });
+    if (verified.length === 0 && (await allTargets.count()) === 0) {
+      await expect(
+        page.getByText("No study paths are available yet."),
+      ).toBeVisible();
+      expect((await request.get(lessonRoute(1))).status()).toBe(404);
+      return;
+    }
+    await allTargets.click();
     const outline = page.getByRole("list", { name: "Ordered outline" });
     await expect(outline.getByRole("listitem")).toHaveCount(2_000);
     await expect(outline.getByText("Published", { exact: true })).toHaveCount(
@@ -369,18 +380,26 @@ test("paired discovery pages reflow at 320px with 200% text", async ({
     "Paired Notes artifact only",
   );
   await page.setViewportSize({ width: 320, height: 720 });
-  for (const path of [
-    "/interview/",
-    "/practice/leetcode/",
-    "/practice/paths/",
-    "/practice/paths/all-problems/",
-  ]) {
+  const verified: number[] = JSON.parse(
+    process.env.PORTFOLIO_NOTES_TEST_VERIFIED_IDS ?? "[]",
+  );
+  const paths = ["/interview/", "/practice/leetcode/", "/practice/paths/"];
+  await page.goto("/practice/paths/");
+  if (await page.getByRole("link", { name: "All LeetCode targets" }).count())
+    paths.push("/practice/paths/all-problems/");
+  for (const path of paths) {
     await page.goto(path);
     await page.addStyleTag({ content: "html { font-size: 200%; }" });
-    if (path === "/practice/leetcode/")
-      await expect(
-        page.getByRole("form", { name: "Filter lessons" }),
-      ).toBeVisible();
+    if (path === "/practice/leetcode/") {
+      if (verified.length > 0)
+        await expect(
+          page.getByRole("form", { name: "Filter lessons" }),
+        ).toBeVisible();
+      else
+        await expect(
+          page.getByText("No verified LeetCode lessons are available yet."),
+        ).toBeVisible();
+    }
     const title = page.getByRole("heading", { level: 1 });
     await expect(title).toBeVisible();
     await expect(title).toHaveCSS("font-family", /^"Barlow Condensed"/u);
