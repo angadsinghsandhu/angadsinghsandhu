@@ -20,16 +20,22 @@ const href = `#path-node-${id}`;
     <a href={href}>{node.label} (see first appearance)</a>
   ) : (
     <>
-      {node.target &&
-        (node.target.route ? (
-          <a href={node.target.route}>
-            {node.target.number}. {node.label}
-          </a>
-        ) : (
-          <span>
-            {node.target.number}. {node.label} <small>Pending</small>
-          </span>
-        ))}
+      {node.target && (
+        <>
+          {node.target.route ? (
+            <a href={node.target.route}>
+              {node.target.number}. {node.label}
+            </a>
+          ) : (
+            <span>
+              {node.target.number}. {node.label}
+            </span>
+          )}
+          <small class="practice-publication">
+            {node.target.route ? "Published" : "Pending"}
+          </small>
+        </>
+      )}
       {node.target?.lessonRevision && (
         <OwnerProgress
           problemId={node.target.id}
@@ -42,7 +48,7 @@ const href = `#path-node-${id}`;
             {node.kind === "stage" ? node.label : "Related targets"}
           </summary>
           {node.childIds.length > 0 && (
-            <ul>
+            <ul class="practice-rows practice-branch" role="list">
               {node.childIds.map((child) => (
                 <Astro.self {path} id={child} parentId={id} />
               ))}
@@ -53,13 +59,3 @@ const href = `#path-node-${id}`;
     </>
   )}
 </li>
-
-<style>
-  li {
-    margin-block: 0.3rem;
-  }
-
-  small {
-    color: var(--muted);
-  }
-</style>

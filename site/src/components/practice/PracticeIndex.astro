@@ -1,13 +1,18 @@
 ---
-import type { PracticeResult } from "../../lib/practice-discovery";
+import {
+  practicePatternEntries,
+  practiceTopicLabel,
+  type PracticeResult,
+} from "../../lib/practice-discovery";
+import EditorialList from "../EditorialList.astro";
+import "../../styles/practice.css";
 import OwnerProgress from "./OwnerProgress.astro";
 
 interface Props {
   problems: PracticeResult[];
 }
 const { problems } = Astro.props;
-const label = (slug: string) =>
-  slug.charAt(0).toUpperCase() + slug.slice(1).replaceAll("-", " ");
+const patterns = practicePatternEntries(problems);
 const topics = [...new Set(problems.flatMap(({ topics }) => topics))].sort();
 const companies = [
   ...new Map(
@@ -20,12 +25,14 @@ const companies = [
 ].sort((a, b) => a[1].localeCompare(b[1]));
 ---
 
-<section data-practice-discovery data-pagefind-ignore>
-  <h1>LeetCode practice</h1>
-  <p>
+<section class="practice-page" data-practice-discovery data-pagefind-ignore>
+  <header class="practice-heading">
+    <h1 class="editorial-title">LeetCode practice</h1>
+  </header>
+  <nav class="practice-nav" aria-label="Practice">
     <a href="/practice/paths/">Study paths</a>
     <OwnerProgress />
-  </p>
+  </nav>
   {problems.length === 0 ? (
     <p>No verified LeetCode lessons are available yet.</p>
   ) : (
@@ -40,7 +47,7 @@ const companies = [
           <select name="topic">
             <option value="">All topics</option>
             {topics.map((topic) => (
-              <option value={topic}>{label(topic)}</option>
+              <option value={topic}>{practiceTopicLabel(topic)}</option>
             ))}
           </select>
         </label>
@@ -49,7 +56,9 @@ const companies = [
           <select name="difficulty">
             <option value="">All difficulties</option>
             {["easy", "medium", "hard"].map((difficulty) => (
-              <option value={difficulty}>{label(difficulty)}</option>
+              <option value={difficulty}>
+                {practiceTopicLabel(difficulty)}
+              </option>
             ))}
           </select>
         </label>
@@ -74,7 +83,11 @@ const companies = [
         {problems.length} verified{" "}
         {problems.length === 1 ? "lesson" : "lessons"}
       </p>
-      <ul aria-label="Matching lessons">
+      <ul
+        class="practice-rows practice-results"
+        role="list"
+        aria-label="Matching lessons"
+      >
         {problems.map(
           ({
             id,
@@ -97,11 +110,18 @@ const companies = [
                 .map(({ companyId }) => companyId)
                 .join(" ")}
             >
-              <a href={route}>
-                {number}. {title}
+              <a class="portfolio-link" href={route}>
+                <span class="portfolio-link-label">
+                  {number}. {title}
+                </span>
               </a>
               <OwnerProgress problemId={id} {lessonRevision} />
-              <p>{[label(difficulty), ...topics.map(label)].join(" · ")}</p>
+              <p>
+                {[
+                  practiceTopicLabel(difficulty),
+                  ...topics.map(practiceTopicLabel),
+                ].join(" · ")}
+              </p>
               <p>
                 {companies.length
                   ? companies
@@ -116,6 +136,12 @@ const companies = [
           ),
         )}
       </ul>
+      {patterns.length > 0 && (
+        <section aria-labelledby="practice-patterns">
+          <h2 id="practice-patterns">Practice by pattern</h2>
+          <EditorialList entries={patterns} />
+        </section>
+      )}
     </>
   )}
 </section>
@@ -129,11 +155,6 @@ const companies = [
 </script>
 
 <style>
-  section {
-    display: grid;
-    gap: 1.25rem;
-  }
-
   form:not([hidden]) {
     display: flex;
     flex-wrap: wrap;
@@ -143,6 +164,7 @@ const companies = [
 
   label {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.25rem;
     min-width: 0;
   }
@@ -159,24 +181,18 @@ const companies = [
     font: inherit;
   }
 
-  ul {
-    display: grid;
-    gap: 0.75rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  .practice-results {
+    width: min(100%, 66ch);
   }
 
-  li {
-    border-top: 1px solid var(--rule);
-    padding-top: 0.75rem;
-  }
-
-  li a {
+  .practice-results li > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
     font-weight: 650;
   }
 
-  li p {
+  .practice-results li p {
     font-size: 0.92rem;
   }
 </style>

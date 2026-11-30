@@ -1,0 +1,49 @@
+.practice-page {
+  display: grid;
+  gap: 18px;
+}
+
+.practice-heading {
+  padding-block: clamp(16px, 4vw, 36px);
+  border-block: var(--editorial-rule);
+}
+
+.practice-heading p {
+  margin-block-start: 16px;
+  font-size: 1.125rem;
+}
+
+.practice-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.practice-rows {
+  margin: 0;
+  padding: 0;
+  border-block-start: var(--editorial-rule);
+  list-style: none;
+}
+
+.practice-rows > li {
+  padding-block: 0.5rem;
+  border-block-end: var(--editorial-rule);
+  overflow-wrap: anywhere;
+}
+
+.practice-branch {
+  margin-block-start: 0.4rem;
+  margin-inline-start: clamp(0.4rem, 2vw, 1rem);
+}
+
+.practice-branch > li:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+.practice-publication {
+  margin-inline-start: 0.4rem;
+  color: var(--muted);
+}

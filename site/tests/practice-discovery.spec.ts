@@ -197,7 +197,18 @@ test("practice discovery preserves filters and exposes the study sequence withou
       const noScript = await browser.newContext({ javaScriptEnabled: false });
       try {
         const fallback = await noScript.newPage();
+        await fallback.goto(`${address}/interview/`);
+        const patternLinks = () =>
+          fallback
+            .getByRole("region", { name: "Practice by pattern" })
+            .getByRole("link");
+        await expect(patternLinks()).toHaveText(["Hash table", "Stack"]);
+        await patternLinks().getByText("Stack").click();
+        await expect(fallback).toHaveURL(/practice\/leetcode\/20\/$/u);
+        await fallback.goBack();
+        await expect(patternLinks()).toHaveCount(2);
         await fallback.goto(`${address}/practice/leetcode/`);
+        await expect(patternLinks()).toHaveText(["Hash table", "Stack"]);
         await expect(
           fallback.locator('form[aria-label="Filter lessons"]'),
         ).toBeHidden();
@@ -213,6 +224,7 @@ test("practice discovery preserves filters and exposes the study sequence withou
         await expect(fallback).toHaveURL(/practice\/leetcode\/1\/$/u);
         await fallback.goto(`${address}/practice/leetcode/`);
         await fallback.getByRole("link", { name: "Study paths" }).click();
+        await expect(patternLinks()).toHaveText(["Hash table", "Stack"]);
         await fallback.getByRole("link", { name: "Practice sequence" }).click();
         await expect(
           fallback.getByText("2 of 3 targets have verified lessons."),
@@ -223,6 +235,12 @@ test("practice discovery preserves filters and exposes the study sequence withou
           "20. Valid Parentheses",
         ]);
         await expect(outline.getByText("2. Problem 2")).toBeVisible();
+        await expect(
+          outline.getByText("Pending", { exact: true }),
+        ).toBeVisible();
+        await expect(
+          outline.locator("[data-problem-id='leetcode:2'] a"),
+        ).toHaveCount(0);
         await fallback.getByText("Second stage", { exact: true }).click();
         await expect(
           fallback.getByRole("link", {
@@ -237,5 +255,138 @@ test("practice discovery preserves filters and exposes the study sequence withou
     }
   } finally {
     await rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test("paired snapshot exposes every verified pattern and all 2,000 study targets", async ({
+  baseURL,
+  browser,
+  request,
+}) => {
+  test.skip(
+    process.env.PORTFOLIO_NOTES_BROWSER !== "archive",
+    "Paired Notes artifact only",
+  );
+  const context = await browser.newContext({
+    baseURL,
+    javaScriptEnabled: false,
+  });
+  try {
+    const page = await context.newPage();
+    const verified: number[] = JSON.parse(
+      process.env.PORTFOLIO_NOTES_TEST_VERIFIED_IDS ?? "[]",
+    );
+    expect(verified.length).toBeGreaterThan(0);
+    const lessonRoute = (id: number) => `/practice/leetcode/${id}/`;
+    const routes = verified.map(lessonRoute);
+    await page.goto("/practice/leetcode/");
+    const topics = await page
+      .locator("[data-practice-result]")
+      .evaluateAll((items) => {
+        const topics = new Map<string, string>();
+        for (const item of items) {
+          for (const topic of (item.getAttribute("data-topics") ?? "")
+            .split(" ")
+            .filter(Boolean)) {
+            if (!topics.has(topic))
+              topics.set(topic, item.querySelector("a")!.getAttribute("href")!);
+          }
+        }
+        return [...topics].sort(([a], [b]) => a.localeCompare(b));
+      });
+    for (const path of [
+      "/interview/",
+      "/practice/leetcode/",
+      "/practice/paths/",
+    ]) {
+      await page.goto(path);
+      const links = page
+        .getByRole("region", { name: "Practice by pattern" })
+        .getByRole("link");
+      await expect(links).toHaveCount(topics.length);
+      expect(
+        await links.evaluateAll((items) =>
+          items.map((item) => item.getAttribute("href")),
+        ),
+      ).toEqual(topics.map(([, route]) => route));
+    }
+
+    await page.getByRole("link", { name: "All LeetCode targets" }).click();
+    const outline = page.getByRole("list", { name: "Ordered outline" });
+    await expect(outline.getByRole("listitem")).toHaveCount(2_000);
+    await expect(outline.getByText("Published", { exact: true })).toHaveCount(
+      verified.length,
+    );
+    await expect(outline.getByText("Pending", { exact: true })).toHaveCount(
+      2_000 - verified.length,
+    );
+    const tree = page.getByRole("list", { name: "Study tree" });
+    const expectedIds = Array.from(
+      { length: 2_000 },
+      (_, offset) => `leetcode:${offset + 1}`,
+    );
+    for (const list of [tree, outline]) {
+      const ids = await list
+        .locator("li[data-problem-id]")
+        .evaluateAll((items) =>
+          items.map((item) => item.getAttribute("data-problem-id")),
+        );
+      expect(new Set(ids)).toEqual(new Set(expectedIds));
+      const hrefs = await list
+        .locator('a[href^="/practice/leetcode/"]')
+        .evaluateAll((items) => items.map((item) => item.getAttribute("href")));
+      expect(new Set(hrefs)).toEqual(new Set(routes));
+    }
+
+    const pending = Array.from(
+      { length: 2_000 },
+      (_, offset) => offset + 1,
+    ).find((id) => !verified.includes(id));
+    if (pending) {
+      const row = outline.locator(`[data-problem-id="leetcode:${pending}"]`);
+      await expect(row.getByText("Pending", { exact: true })).toBeVisible();
+      await expect(row.getByRole("link")).toHaveCount(0);
+      expect((await request.get(lessonRoute(pending))).status()).toBe(404);
+    }
+    for (const route of routes) {
+      expect((await request.get(route)).status(), route).toBe(200);
+    }
+
+    await page
+      .getByRole("link", { name: "LeetCode practice", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/practice\/leetcode\/$/u);
+  } finally {
+    await context.close();
+  }
+});
+
+test("paired discovery pages reflow at 320px with 200% text", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.PORTFOLIO_NOTES_BROWSER !== "archive",
+    "Paired Notes artifact only",
+  );
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const path of [
+    "/interview/",
+    "/practice/leetcode/",
+    "/practice/paths/",
+    "/practice/paths/all-problems/",
+  ]) {
+    await page.goto(path);
+    await page.addStyleTag({ content: "html { font-size: 200%; }" });
+    if (path === "/practice/leetcode/")
+      await expect(
+        page.getByRole("form", { name: "Filter lessons" }),
+      ).toBeVisible();
+    const title = page.getByRole("heading", { level: 1 });
+    await expect(title).toBeVisible();
+    await expect(title).toHaveCSS("font-family", /^"Barlow Condensed"/u);
+    const fits = await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    );
+    expect(fits, path).toBe(true);
   }
 });
