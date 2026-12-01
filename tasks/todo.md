@@ -38,3 +38,13 @@ The opening, shared icon selection and click sequence, SVG arrow stroke, aligned
 ## Review results
 
 The standalone gate passed with 50 Chromium checks. Browser checks verified both clicks for all four icons in a wrapped 280px footer, smooth cursor handoff, matching masthead selection bounds, and the footer spacing at 1711 × 1035 and 2559 × 1394.
+
+# Desktop poster height
+
+- [x] Reproduce the blank space below the footer at laptop and XL sizes.
+- [x] Let the full three-column spread absorb extra height and verify both fits.
+- [x] Review the rendered layouts and update the existing PR.
+
+## Review results
+
+At 1711 × 1035 and 2559 × 1394 the three columns shared the bottom edge, with 25 px and 33 px above the footer and 0 px below it. The XL layout also passed with JavaScript disabled and with reduced motion. The full standalone gate passed with 50 Chromium checks.

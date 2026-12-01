@@ -248,7 +248,7 @@ test("the desktop spread aligns both side columns and fades the project loop", a
   await expect(view).toHaveCSS("mask-image", "none");
 });
 
-test("the tall desktop footer follows the poster with bounded spacing", async ({
+test("the tall desktop poster fills the viewport with a bounded footer gap", async ({
   page,
 }) => {
   for (const [width, height] of [
@@ -266,14 +266,25 @@ test("the tall desktop footer follows the poster with bounded spacing", async ({
       "data-loop-ready",
       "",
     );
-    const gap = await page
+    const { gap, bottom, aligned } = await page
       .locator(".spread")
-      .evaluate(
-        (spread) =>
-          document.querySelector("footer")!.getBoundingClientRect().top -
-          spread.getBoundingClientRect().bottom,
-      );
+      .evaluate((spread) => {
+        const edge = spread.getBoundingClientRect().bottom;
+        const footer = document
+          .querySelector("footer")!
+          .getBoundingClientRect();
+        return {
+          gap: footer.top - edge,
+          bottom: innerHeight - footer.bottom,
+          aligned: [...spread.children].every(
+            (column) =>
+              Math.abs(column.getBoundingClientRect().bottom - edge) < 1,
+          ),
+        };
+      });
     expect(gap).toBeGreaterThanOrEqual(20);
     expect(gap).toBeLessThanOrEqual(40);
+    expect(Math.abs(bottom)).toBeLessThan(2);
+    expect(aligned).toBe(true);
   }
 });

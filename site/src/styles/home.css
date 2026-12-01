@@ -81,7 +81,7 @@
 .home .feature {
   position: relative;
   margin-top: -3.6cqw;
-  min-height: var(--feature-height, 40cqw);
+  min-height: 40cqw;
 }
 .home .cover,
 .home [data-cover-media],
@@ -123,8 +123,12 @@
     --content-width: clamp(1600px, 130svh, 1800px);
   }
   .home .main.main--wide {
-    flex-grow: 0;
+    display: grid;
     padding-block-end: clamp(1.25rem, 2.4svh, 2.5rem);
+  }
+  .home #hero {
+    display: grid;
+    grid-template-rows: auto 1fr;
   }
   .spread {
     grid-template-areas: "profile cover projects";
@@ -146,11 +150,6 @@
   }
   .home [data-project-rail] {
     grid-area: projects;
-  }
-}
-@media (min-width: 1700px) and (min-height: 1100px) {
-  .home .feature {
-    --feature-height: clamp(40cqw, 57svh, 48cqw);
   }
 }
 @media (width < 841px) {
