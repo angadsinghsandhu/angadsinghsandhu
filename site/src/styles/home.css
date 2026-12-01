@@ -53,11 +53,8 @@
 }
 .spread {
   display: grid;
-  grid-template-columns: minmax(0, 17fr) minmax(0, 59fr) minmax(0, 24fr);
+  grid-template-columns: minmax(0, 22fr) minmax(0, 56fr) minmax(0, 22fr);
   gap: clamp(8px, 0.72vw, 14px);
-}
-.home #about {
-  padding-block-start: clamp(1rem, 3vw, 3rem);
 }
 .home #about h2 {
   letter-spacing: 0;
@@ -120,7 +117,6 @@
 .home [data-project-rail] {
   border-inline-start: var(--editorial-rule);
   padding-inline-start: clamp(10px, 1.2vw, 22px);
-  margin-top: 1.5cqw;
 }
 @media (min-width: 841px) {
   .spread {
@@ -133,8 +129,13 @@
   .home .feature {
     grid-area: cover;
   }
+  .home :is(#about, [data-project-rail]) {
+    margin-block-start: clamp(1rem, 3vw, 3rem);
+  }
   .home #about {
     grid-area: profile;
+    border-inline-end: var(--editorial-rule);
+    padding-inline-end: clamp(10px, 1.2vw, 22px);
   }
   .home [data-project-rail] {
     grid-area: projects;

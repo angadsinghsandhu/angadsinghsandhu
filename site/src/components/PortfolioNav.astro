@@ -89,6 +89,10 @@ const pathname = Astro.url.pathname.replace(/\/index\.html$/u, "/");
     list-style: none;
   }
 
+  summary::marker {
+    content: "";
+  }
+
   summary::-webkit-details-marker {
     display: none;
   }

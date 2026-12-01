@@ -19,6 +19,11 @@ export function assemblyAgent(
   cursor.setAttribute("aria-hidden", "true");
   badge.textContent = `${name} · ${action}`;
   cursor.append(badge);
+  if (name === "Icons") {
+    const click = document.createElement("i");
+    click.className = "assembly-click";
+    cursor.append(click);
+  }
 
   const selection = document.createElement("div");
   selection.className = "assembly-selection";
@@ -37,6 +42,9 @@ export function assemblyAgent(
 
   return {
     clear,
+    click(strength: number) {
+      cursor.style.setProperty("--click", String(strength));
+    },
     move(x: number, y: number, progress: number) {
       if (progress <= 0 || progress >= 1 || y < 0 || y > innerHeight) return;
       if (progress < 0.14) x = interpolate(-28, x, progress / 0.14);
@@ -90,36 +98,48 @@ export function placeAssemblyIcons(layer: HTMLElement) {
       kind,
       start: start + ((end - start) * index) / matches.length,
       end: start + ((end - start) * (index + 1)) / matches.length,
-      offset: 0,
     }));
   });
 
-  return (phase: number, socialPhase: number, focus: Element | null) => {
+  return (
+    phaseFor: (
+      element: HTMLElement | SVGElement,
+      kind: string,
+      start: number,
+      end: number,
+    ) => number,
+    focus: Element | null,
+  ) => {
     cursor.clear();
     for (const icon of icons) {
       const { element, kind, start, end } = icon;
       const progress =
-        focus?.matches("a,summary,button") && focus.contains(element)
+        focus?.matches(":is(a,summary,button):focus-visible") &&
+        focus.contains(element)
           ? 1
-          : clamp(
-              ((kind === "social" ? socialPhase : phase) - start) /
-                (end - start),
-            );
-      const placement = clamp((progress - 0.14) / 0.68);
+          : phaseFor(element, kind, start, end);
+      const reveal = 0.7;
       if (progress > 0 && progress < 1 && element.getClientRects().length) {
         const bounds = element.getBoundingClientRect();
-        const left = bounds.left - icon.offset;
-        icon.offset = interpolate(-left - bounds.width, 0, placement);
-        cursor.move(
-          left + icon.offset + bounds.width,
-          bounds.top + bounds.height / 2,
-          progress,
+        const box = clamp((progress - 0.14) / 0.22);
+        const center = clamp((progress - 0.36) / 0.12);
+        const x = bounds.left + bounds.width * interpolate(box, 0.5, center);
+        const y = bounds.top + (bounds.height / 2) * center;
+        cursor.frame(bounds, box);
+        cursor.move(x, y, progress);
+        cursor.click(
+          Math.max(
+            0,
+            1 - Math.abs(progress - 0.51) / 0.05,
+            1 - Math.abs(progress - 0.65) / 0.05,
+          ),
         );
-      } else {
-        icon.offset = 0;
       }
-      element.style.translate = icon.offset ? `${icon.offset}px 0` : "";
-      element.style.opacity = progress > 0.14 ? "1" : "0";
+      element.style.opacity = progress >= reveal ? "1" : "0";
+      if (kind === "cover") {
+        const stroke = 1 - clamp((progress - reveal) / 0.16);
+        element.style.setProperty("--arrow-offset", String(stroke));
+      }
     }
   };
 }

@@ -104,6 +104,16 @@
   background: currentColor;
   clip-path: polygon(0 0, 100% 52%, 52% 62%, 32% 100%);
 }
+.assembly-click {
+  position: absolute;
+  inset: -9px auto auto -9px;
+  width: 18px;
+  height: 18px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: var(--click, 0);
+  transform: scale(calc(1.5 - var(--click, 0) * 0.5));
+}
 .assembly-agent span {
   position: absolute;
   top: 100%;
@@ -200,6 +210,15 @@
   visibility: hidden;
 }
 
+[data-drawing]
+  header
+  :is(a, summary):has([data-typed="0"]):not(:has([data-cipher])):not(
+    :focus-visible
+  ) {
+  background: transparent;
+  pointer-events: none;
+}
+
 .home[data-opening] .skip-link:focus {
   z-index: 6;
 }
@@ -238,6 +257,14 @@
 [data-drawing] [data-project-rail] .entry:not(.copy .entry) {
   background-position: left bottom;
   background-size: calc(var(--row-guide, 0) * 100%) 1px;
+}
+
+@media (min-width: 841px) {
+  .home[data-drawing] #about {
+    border-color: transparent;
+    background: linear-gradient(var(--rule), var(--rule)) right top / 1px
+      calc(var(--rail-guide, 0) * 100%) no-repeat border-box;
+  }
 }
 
 @media (max-width: 840px) {

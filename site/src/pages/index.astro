@@ -42,12 +42,15 @@ if (featured) rail.push(featured);
             </div>
             <strong>
               <span data-assembly="cover-title">{featured.title}</span>
-              <span
+              <svg
                 class="diagonal-arrow"
-                data-assembly="cover-arrow"
                 data-assembly-icon="cover"
+                viewBox="0 0 24 24"
                 aria-hidden="true"
-              ></span>
+                focusable="false"
+              >
+                <path d="M1.5 22.5 22.5 1.5 M4.5 1.5h18v18" pathLength="1" />
+              </svg>
             </strong>
           </a>
         </section>

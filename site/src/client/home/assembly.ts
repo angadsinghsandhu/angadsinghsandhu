@@ -73,6 +73,7 @@ export function initializeAssembly() {
   });
   const viewport = rail?.querySelector<HTMLElement>(".window");
   const imageCursor = assemblyAgent(layer, "Image", "drag");
+  const profileCursor = assemblyAgent(layer, "Layout rule", "draw");
   const guideCursor = assemblyAgent(layer, "Layout", "align");
   const rowCursor = assemblyAgent(layer, "Row rule", "draw");
   const placeIcons = placeAssemblyIcons(layer);
@@ -81,6 +82,7 @@ export function initializeAssembly() {
   guardrails.setAttribute("aria-hidden", "true");
   layer.append(guardrails);
   const hero = stage.querySelector("#hero");
+  const profile = hero?.querySelector("#about");
   const skip = stage.querySelector(".skip-link");
   const header = stage.querySelector("header");
   const footer = stage.querySelector("footer");
@@ -101,15 +103,24 @@ export function initializeAssembly() {
   let warmCover: HTMLImageElement | undefined;
   let skipped = false;
   let frame = 0;
+  let measurePin = true;
+  let fitsPinned = false;
   function draw() {
     frame = 0;
     if (!stage) return;
     const animate = !reduced.matches && !skipped;
     const canPin = animate && innerWidth > 840;
-    rail?.toggleAttribute("data-assembling", canPin);
-    const pin = canPin && stage.scrollHeight <= innerHeight + 1;
+    const previousScroll = canPin && measurePin ? scrollY : 0;
+    if (canPin && measurePin) {
+      // Measuring the compact layout mid-scroll can clamp the fallback's scroll position.
+      rail?.setAttribute("data-assembling", "");
+      fitsPinned = stage.scrollHeight <= innerHeight + 1;
+      measurePin = false;
+    }
+    const pin = canPin && fitsPinned;
     body.toggleAttribute("data-pinned", pin);
     rail?.toggleAttribute("data-assembling", pin);
+    if (previousScroll && scrollY < previousScroll) scrollTo(0, previousScroll);
     const distance = document.documentElement.scrollHeight - innerHeight;
     const y = scrollY;
     const p = animate && !skipped && distance > 0 ? clamp(y / distance) : 1;
@@ -137,8 +148,12 @@ export function initializeAssembly() {
     function flowPhase(element: Element, a: number, b: number, entryInset = 0) {
       if (p === 1) return 1;
       const top = element.getBoundingClientRect().top + y;
-      if (top < visibleHeight || element.closest("header, #nameplate"))
-        return clamp((scrollPhase - a) / (b - a));
+      if (top < visibleHeight || element.closest("header, #nameplate")) {
+        const phase = element.closest("header")
+          ? clamp(y / Math.min(100, distance))
+          : scrollPhase;
+        return clamp((phase - a) / (b - a));
+      }
       const start = top - visibleHeight + entryInset;
       const end = Math.min(
         distance,
@@ -155,7 +170,8 @@ export function initializeAssembly() {
       labels.forEach(({ element, length, reveal }, index) => {
         const [a, b] = windows[index]!;
         const q =
-          focused?.matches("a,summary,button") && focused.contains(element)
+          focused?.matches(":is(a,summary,button):focus-visible") &&
+          focused.contains(element)
             ? 1
             : pin
               ? clamp((p - a) / (b - a))
@@ -258,6 +274,15 @@ export function initializeAssembly() {
     body.toggleAttribute("data-building", guide < 1);
     body.style.setProperty("--guide", String(guide));
     guideCursor.clear();
+    profileCursor.clear();
+    if (profile && innerWidth > 840 && railGuide > 0 && railGuide < 1) {
+      const bounds = profile.getBoundingClientRect();
+      profileCursor.move(
+        bounds.right - 1,
+        bounds.top + bounds.height * railGuide,
+        railGuide,
+      );
+    }
     if (header && scrollPhase > 0 && scrollPhase < 0.16)
       guideCursor.move(
         header.clientWidth * guide,
@@ -331,7 +356,19 @@ export function initializeAssembly() {
           ) *
             0.155
         : scrollPhase;
-    placeIcons(scrollPhase, socialPhase, focused);
+    placeIcons((element, kind, start, end) => {
+      if (pin || kind === "social")
+        return clamp(
+          ((kind === "social" ? socialPhase : scrollPhase) - start) /
+            (end - start),
+        );
+      return flowPhase(
+        element,
+        start,
+        end,
+        element.getBoundingClientRect().height / 2,
+      );
+    }, focused);
     if (rail) {
       // Focusing a clipped row can nudge the outer scroll slightly upward.
       const loopStart = rail.hasAttribute("data-loop-ready") ? 0.91 : 0.99;
@@ -345,17 +382,22 @@ export function initializeAssembly() {
   function schedule() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
+  function scheduleMeasure() {
+    measurePin = true;
+    schedule();
+  }
+
   skip?.addEventListener("click", () => {
     skipped = true;
     draw();
   });
-  reduced.addEventListener("change", schedule);
+  reduced.addEventListener("change", scheduleMeasure);
   addEventListener("scroll", schedule, { passive: true });
-  addEventListener("resize", schedule);
+  addEventListener("resize", scheduleMeasure);
   addEventListener("pageshow", schedule);
   document.addEventListener("focusin", schedule);
   document.addEventListener("focusout", schedule);
   new ResizeObserver(schedule).observe(stage);
-  void document.fonts.ready.then(schedule);
+  void document.fonts.ready.then(scheduleMeasure);
   draw();
 }

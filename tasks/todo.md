@@ -18,3 +18,13 @@ Verified all local links in the four active documents, the seven historical path
 ## Review results
 
 P8 is based on protected Portfolio main at `8c93520`. Its preview assets remain outside the production build until the Pages and Worker release path can bind both artifacts. Word Ladder passed independent draft review. The remaining pilot evidence and exact release checks are tracked in the master execution ledger.
+
+# Homepage assembly polish
+
+- [x] Reproduce the opening and pin the selection, double-click, and stroke order in the browser.
+- [x] Share the side-column width and heading inset, draw both dividers, and fade both carousel edges.
+- [x] Verify the animated and static layouts, review the diff, and update the existing PR.
+
+## Review results
+
+The opening, shared icon selection and click sequence, SVG arrow stroke, aligned columns, and loop fades passed the standalone Portfolio gate. Independent browser review found the mobile menu timing and short desktop scroll issues. The final regression tests cover both.

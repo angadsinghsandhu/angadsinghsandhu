@@ -287,6 +287,33 @@ test("320px natural scroll draws the masthead and lower labels in view", async (
   });
   expect(sawPartial).toBe(true);
 
+  for (const y of [20, 21]) {
+    await page.evaluate(async (position) => {
+      scrollTo(0, position);
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+    }, y);
+    const icon = page.locator("[data-assembly-icon=menu]");
+    const agent = page.locator('[data-agent="Icons"]');
+    await expect(agent).toBeVisible();
+    await expect(agent.locator(".assembly-click")).not.toHaveCSS(
+      "opacity",
+      "0",
+    );
+    await expect(icon).toHaveCSS("opacity", "0");
+    const { y: tip, center } = await icon.evaluate((element) => {
+      const slot = element.getBoundingClientRect();
+      const cursor = document.querySelector('[data-agent="Icons"]')!;
+      return {
+        y: cursor.getBoundingClientRect().top,
+        center: slot.top + slot.height / 2,
+      };
+    });
+    expect(tip).toBeGreaterThanOrEqual(0);
+    expect(tip).toBeCloseTo(center, 0);
+  }
+
   const sawSocialPlacement = await page.evaluate(async () => {
     const icon = document.querySelector<SVGElement>(
       "[data-assembly-icon=social]",
@@ -305,8 +332,10 @@ test("320px natural scroll draws the masthead and lower labels in view", async (
       const style = getComputedStyle(icon);
       if (
         cursor &&
-        style.opacity === "1" &&
-        style.translate !== "none" &&
+        style.opacity === "0" &&
+        Number(
+          getComputedStyle(cursor.querySelector(".assembly-click")!).opacity,
+        ) > 0 &&
         icon.getBoundingClientRect().top < innerHeight
       )
         return true;
@@ -343,4 +372,32 @@ test("a tall narrow viewport renders the complete poster without a scroll range"
   ).toBe(true);
   await expect(page.locator("[data-cover-media]")).toHaveCSS("opacity", "1");
   await expect(page.locator(".assembly-agent:visible")).toHaveCount(0);
+});
+
+test("a short desktop scrolls through the entire unpinned assembly", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await page.goto("/");
+  await expect(page.getByText("Scroll to build the website")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator("body")).not.toHaveAttribute("data-pinned", "");
+  const distance = await page.evaluate(
+    () => document.documentElement.scrollHeight - innerHeight,
+  );
+  await page.evaluate(async (y) => {
+    scrollTo(0, y);
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+  }, distance);
+  expect(await page.evaluate(() => scrollY)).toBe(distance);
+  await expect(page.locator("[data-assembly-icon=cover]")).toHaveCSS(
+    "opacity",
+    "1",
+  );
+  await expect(page.locator("[data-assembly-icon=resume]")).toHaveCSS(
+    "opacity",
+    "1",
+  );
 });

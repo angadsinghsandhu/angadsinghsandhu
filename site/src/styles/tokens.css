@@ -155,36 +155,15 @@ summary {
 }
 
 .diagonal-arrow {
-  position: relative;
-  display: inline-block;
   inline-size: 0.58em;
   block-size: 0.58em;
   margin-inline-start: 0.17em;
   color: var(--accent);
-}
-
-.diagonal-arrow::before,
-.diagonal-arrow::after {
-  position: absolute;
-  content: "";
-}
-
-.diagonal-arrow::before {
-  inset-inline-end: 0;
-  inset-block-start: 0;
-  inline-size: 66%;
-  block-size: 66%;
-  border-block-start: 0.078em solid;
-  border-inline-end: 0.078em solid;
-}
-
-.diagonal-arrow::after {
-  inset-inline-start: 0.039em;
-  inset-block-end: 0;
-  inline-size: 0.74em;
-  border-block-start: 0.078em solid;
-  transform: rotate(-45deg);
-  transform-origin: left center;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-dasharray: 1;
+  stroke-dashoffset: var(--arrow-offset, 0);
 }
 
 .actions {
