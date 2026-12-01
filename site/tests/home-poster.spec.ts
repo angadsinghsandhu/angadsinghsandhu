@@ -15,6 +15,15 @@ test("the static poster exposes every project once in the rail", async ({
   await expect(
     page.getByRole("link", { name: "More about me" }),
   ).toHaveAttribute("href", "/resume/");
+  const nameplate = page.locator("#nameplate .display-outline");
+  const background = await page
+    .locator("body")
+    .evaluate((body) => getComputedStyle(body).backgroundColor);
+  await expect(nameplate).toHaveCSS("-webkit-text-fill-color", background);
+  await expect(nameplate).toHaveCSS(
+    "-webkit-text-stroke-color",
+    "oklch(0.52768 0.21534 29.097)",
+  );
   for (const width of [320, 768, 1374]) {
     await page.setViewportSize({ width, height: 916 });
     expect(await page.locator("html").evaluate((el) => el.scrollWidth)).toBe(

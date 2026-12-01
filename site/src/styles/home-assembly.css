@@ -112,7 +112,7 @@
   .home:has([data-assembling]) .feature {
     min-height: min(40cqw, 50svh);
   }
-  .home:has([data-assembling]) .profiles {
-    padding-block: 0;
+  .home:has([data-assembling]) footer {
+    --footer-space: 4px;
   }
 }

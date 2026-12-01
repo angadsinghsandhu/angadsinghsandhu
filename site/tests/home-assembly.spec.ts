@@ -56,8 +56,8 @@ test("a scroll scrubs real labels, reverses and respects focus and motion prefer
     .filter({ hasText: "Nav · type" });
   await expect(footerAgent).toHaveCount(1);
   const caret = await page
-    .getByRole("navigation", { name: "Portfolio directory" })
-    .getByRole("link", { name: "Résumé", exact: true })
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "Buy Me a Coffee", exact: true })
     .locator("[data-assembly-label]")
     .evaluate((label) => {
       const typed = label.firstChild as Text;

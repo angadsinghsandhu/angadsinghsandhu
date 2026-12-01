@@ -4,7 +4,8 @@ import "@fontsource/ibm-plex-mono/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "../styles/tokens.css";
 import PortfolioNav from "../components/PortfolioNav.astro";
-import { footerPortfolioLinks, profile } from "../content/editorial";
+import { profile } from "../content/editorial";
+import socialSprite from "../assets/social.svg?url&no-inline";
 
 interface Props {
   title?: string;
@@ -66,35 +67,25 @@ const canonical = Astro.site
       </main>
       <footer id="contact" data-pagefind-ignore>
         <div class="footer-inner page-width">
-          <nav class="directory" aria-label="Portfolio directory">
-            <ul>
-              {footerPortfolioLinks.map(({ href, label }) => (
-                <li>
-                  <a class="portfolio-link" href={href} aria-label={label}>
-                    <span
-                      class="portfolio-link-label"
-                      data-assembly-label
-                      aria-hidden="true"
-                    >
-                      {label}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div class="profiles">
-            <span class="label">Find me online</span>
-            <ul aria-label="Public profiles">
-              {profile.links.map(({ href, label }) => (
-                <li>
-                  <a class="portfolio-link" href={href}>
-                    <span class="portfolio-link-label">{label}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <h2>Find me online</h2>
+          <ul aria-label="Public profiles">
+            {profile.links.map(({ href, label, icon }) => (
+              <li>
+                <a class="portfolio-link" href={href} aria-label={label}>
+                  <svg class="social-icon" aria-hidden="true" focusable="false">
+                    <use href={`${socialSprite}#${icon}`} />
+                  </svg>
+                  <span
+                    class="portfolio-link-label"
+                    data-assembly-label
+                    aria-hidden="true"
+                  >
+                    {label}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </footer>
       <slot name="assembly-controls" />
@@ -164,27 +155,23 @@ const canonical = Astro.site
 
   .footer-inner {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding-block: 8px;
-  }
-
-  .directory {
-    border-block-end: var(--editorial-rule);
-  }
-
-  .profiles {
-    display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0 16px;
+    justify-content: space-between;
+    column-gap: 24px;
+    padding-block: var(--footer-space, clamp(14px, 2.2vw, 32px));
+  }
+
+  footer h2 {
+    font-size: 1rem;
+    font-weight: 650;
+    letter-spacing: 0;
   }
 
   footer ul {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0 13px;
+    gap: 0 clamp(18px, 2.3vw, 36px);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -195,12 +182,23 @@ const canonical = Astro.site
     min-block-size: var(--target);
     min-inline-size: var(--target);
     align-items: center;
+    gap: 8px;
     color: var(--muted);
-    font: 400 0.75rem/1.5 var(--mono);
+    font: 400 0.875rem/1.5 var(--mono);
   }
 
-  .directory a {
+  footer a:is(:hover, :focus-visible) {
     color: var(--ink);
-    font-size: 0.875rem;
+  }
+
+  .social-icon {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    fill: currentColor;
+  }
+
+  footer a:has([data-typed="0"]) .social-icon {
+    opacity: 0;
   }
 </style>

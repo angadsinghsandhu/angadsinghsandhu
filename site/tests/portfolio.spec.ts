@@ -81,9 +81,7 @@ test("shared navigation follows the editorial destinations without JavaScript", 
     name: "Portfolio",
     exact: true,
   });
-  const directory = page.getByRole("navigation", {
-    name: "Portfolio directory",
-  });
+  const footer = page.getByRole("contentinfo");
   for (const [label, href] of [
     ["Projects", "/projects/"],
     ["Interview", "/interview/"],
@@ -94,21 +92,28 @@ test("shared navigation follows the editorial destinations without JavaScript", 
       header.getByRole("link", { name: label, exact: true }),
     ).toHaveAttribute("href", href);
   }
-  await expect(directory.getByRole("link")).toHaveText([
-    "Notes",
-    "Music",
-    "Résumé",
-  ]);
-  for (const [label, href] of [
-    ["Notes", "/library/"],
-    ["Music", "/music/"],
-    ["Résumé", "/resume/"],
-  ]) {
-    await expect(
-      directory.getByRole("link", { name: label, exact: true }),
-    ).toHaveAttribute("href", href);
+  await expect(
+    footer.getByRole("heading", { name: "Find me online" }),
+  ).toBeVisible();
+  await expect(footer.getByRole("link")).toHaveText(
+    profile.links.map(({ label }) => label),
+  );
+  for (const { label, href, icon } of profile.links) {
+    const link = footer.getByRole("link", { name: label, exact: true });
+    await expect(link).toHaveAttribute("href", href);
+    const logo = link.locator('svg[aria-hidden="true"] use');
+    await expect(logo).toHaveAttribute(
+      "href",
+      new RegExp(`^/.*\\.svg#${icon}$`),
+    );
+    await expect
+      .poll(() =>
+        logo.evaluate((element) => (element as SVGUseElement).getBBox().width),
+      )
+      .toBeGreaterThan(0);
   }
-  await directory.getByRole("link", { name: "Résumé" }).click();
+  await header.locator("summary").click();
+  await header.getByRole("link", { name: "Résumé", exact: true }).click();
   await expect(page).toHaveURL(/\/resume\/$/);
   await page.setViewportSize({ width: 320, height: 900 });
   const menu = header.locator("summary");
@@ -129,16 +134,16 @@ test("shared links underline on hover and show an outline on keyboard focus", as
   const link = page
     .getByRole("navigation", { name: "Portfolio", exact: true })
     .getByRole("link", { name: "Projects", exact: true });
-  const directoryLink = page
-    .getByRole("navigation", { name: "Portfolio directory" })
-    .getByRole("link", { name: "Notes" });
+  const socialLink = page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "LinkedIn" });
   const underline = (target: typeof link) =>
     target
       .locator("span")
       .evaluate((span) => getComputedStyle(span, "::after").transform);
-  expect(await underline(directoryLink)).toBe("matrix(0, 0, 0, 1, 0, 0)");
-  await directoryLink.hover();
-  expect(await underline(directoryLink)).toBe("matrix(1, 0, 0, 1, 0, 0)");
+  expect(await underline(socialLink)).toBe("matrix(0, 0, 0, 1, 0, 0)");
+  await socialLink.hover();
+  expect(await underline(socialLink)).toBe("matrix(1, 0, 0, 1, 0, 0)");
   expect(await underline(link)).toBe("matrix(0, 0, 0, 1, 0, 0)");
   await link.hover();
   expect(await underline(link)).toBe("matrix(1, 0, 0, 1, 0, 0)");
