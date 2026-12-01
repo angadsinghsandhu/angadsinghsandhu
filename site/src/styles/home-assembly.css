@@ -158,7 +158,7 @@
     margin-bottom: 2.2cqw;
   }
   .home:has([data-assembling]) .feature {
-    min-height: min(40cqw, 50svh);
+    min-height: var(--feature-height, min(40cqw, 50svh));
   }
   .home:has([data-assembling]) footer {
     --footer-space: 4px;

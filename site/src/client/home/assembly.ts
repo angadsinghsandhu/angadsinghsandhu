@@ -1,5 +1,11 @@
-import { assemblyAgent, clamp, placeAssemblyIcons } from "./assembly-agent";
-import { characterCount, prepareLabel } from "./text-assembly";
+import {
+  assemblyAgent,
+  clamp,
+  placeAssemblyIcons,
+  socialStart,
+  socialWindow,
+} from "./assembly-agent";
+import { characterCount, posterInkBounds, prepareLabel } from "./text-assembly";
 
 export function intervals(lengths: number[], start: number, end: number) {
   const total = lengths.reduce((a, b) => a + b, 0);
@@ -54,20 +60,27 @@ export function initializeAssembly() {
       "Index",
     ],
     ["[data-assembly=footer-heading]", 0.8, 0.86, "Layout"],
-    ["footer [data-assembly-label]", 0.84, 0.98, "Nav"],
+    ["footer [data-assembly-label]", socialStart, 1, "Nav"],
   ] as const;
   const scripts = groups.map(([selector, start, end, name]) => {
     const labels = Array.from(
       document.querySelectorAll<HTMLElement>(selector),
       (element) => prepareLabel(element, segmenter),
     );
+    const social = selector.startsWith("footer ");
     return {
       labels,
-      windows: intervals(
-        labels.map((label) => label.length),
-        start,
-        end,
-      ),
+      social,
+      windows: social
+        ? labels.map((_, index) => {
+            const window = socialWindow(index, labels.length);
+            return [window.placed, window.end] as const;
+          })
+        : intervals(
+            labels.map((label) => label.length),
+            start,
+            end,
+          ),
       cursor: assemblyAgent(layer, name, "type"),
     };
   });
@@ -86,7 +99,11 @@ export function initializeAssembly() {
   const skip = stage.querySelector(".skip-link");
   const header = stage.querySelector("header");
   const footer = stage.querySelector("footer");
-  const firstSocialIcon = footer?.querySelector("[data-assembly-icon=social]");
+  const posterRange = document.createRange();
+  const posterMeasure = document.createElement("canvas").getContext("2d");
+  const socialIcons = Array.from(
+    footer?.querySelectorAll("[data-assembly-icon=social]") ?? [],
+  );
   const introCovered = stage.querySelectorAll<HTMLElement>(
     ":scope > :is(header, main, footer)",
   );
@@ -123,15 +140,15 @@ export function initializeAssembly() {
     if (previousScroll && scrollY < previousScroll) scrollTo(0, previousScroll);
     const distance = document.documentElement.scrollHeight - innerHeight;
     const y = scrollY;
-    const p = animate && !skipped && distance > 0 ? clamp(y / distance) : 1;
-    const drawing = animate && !skipped && distance > 0;
+    const drawing = animate && distance >= 90;
+    const p = drawing ? clamp(y / distance) : 1;
     const scrollPhase = pin
       ? p
       : drawing
         ? clamp(y / Math.min(180, distance))
         : 1;
     body.toggleAttribute("data-drawing", drawing);
-    const opening = animate && !skipped && distance > 0 && y === 0;
+    const opening = drawing && y === 0;
     if (body.hasAttribute("data-opening") !== opening) {
       body.toggleAttribute("data-opening", opening);
       for (const section of introCovered) section.inert = opening;
@@ -162,10 +179,31 @@ export function initializeAssembly() {
       return end > start ? clamp((y - start) / (end - start)) : 0;
     }
 
+    let socialPhase = scrollPhase;
+    if (!pin && drawing && socialIcons.length) {
+      // Give every icon a full turn after its box is inside the viewport.
+      const turn = socialIcons.reduce((available, icon, index) => {
+        const entry = Math.max(
+          0,
+          icon.getBoundingClientRect().bottom + y - visibleHeight + 2,
+        );
+        return Math.min(
+          available,
+          (distance - entry) / (socialIcons.length - index),
+        );
+      }, 45);
+      const duration = turn * socialIcons.length;
+      if (duration > 0) {
+        socialPhase =
+          socialStart +
+          clamp(1 - (distance - y) / duration) * (1 - socialStart);
+      }
+    }
+
     rail?.toggleAttribute("data-writing-rows", writingRows);
     if (viewport && (!writingRows || p <= 0.4)) viewport.scrollTop = 0;
     rowCursor.clear();
-    for (const { labels, windows, cursor } of scripts) {
+    for (const { labels, social, windows, cursor } of scripts) {
       cursor.clear();
       labels.forEach(({ element, length, reveal }, index) => {
         const [a, b] = windows[index]!;
@@ -173,8 +211,8 @@ export function initializeAssembly() {
           focused?.matches(":is(a,summary,button):focus-visible") &&
           focused.contains(element)
             ? 1
-            : pin
-              ? clamp((p - a) / (b - a))
+            : pin || social
+              ? clamp(((social ? socialPhase : p) - a) / (b - a))
               : flowPhase(element, a, b);
         const row =
           element.dataset.assembly === "project-summary"
@@ -192,9 +230,7 @@ export function initializeAssembly() {
           viewport.contains(element) &&
           !viewport.contains(focused)
         ) {
-          const line = (
-            probe ?? (n > 0 ? caret : element)
-          ).getBoundingClientRect();
+          const line = (probe ?? caret).getBoundingClientRect();
           const bottom = viewport.getBoundingClientRect().bottom;
           viewport.scrollTop = Math.max(
             0,
@@ -218,25 +254,29 @@ export function initializeAssembly() {
               clamp((q - 0.7) / 0.3),
             );
         }
-        const bounds = element.getBoundingClientRect();
-        const r = (probe ?? (n > 0 ? caret : element)).getBoundingClientRect();
+        const rect = element.getBoundingClientRect();
+        const masthead = element.closest("#nameplate");
+        const bounds =
+          masthead && posterMeasure
+            ? posterInkBounds(element, posterRange, posterMeasure, rect)
+            : rect;
+        const r = (probe ?? caret).getBoundingClientRect();
         const clip = element.closest(".window")?.getBoundingClientRect();
         if (clip && (r.bottom > clip.bottom + 1 || r.top < clip.top - 1))
           return;
-        const box = clamp((q - 0.11) / 0.11);
+        const box = clamp((q - 0.14) / 0.1);
         if (box > 0 && q < 0.86) cursor.frame(bounds, box);
-        const returning = clamp((q - 0.22) / 0.05);
-        const lineTip =
-          r.top + r.height * (element.closest("#nameplate") ? 0.68 : 0.84);
+        const returning = clamp((q - 0.24) / 0.03);
+        const typingBottom = masthead ? bounds.bottom : r.bottom;
         const x =
-          q < 0.27
-            ? bounds.left + bounds.width * box * (1 - returning)
-            : probe || n === 0
-              ? r.left
-              : r.right;
-        const tip =
-          q < 0.27 ? bounds.top + (lineTip - bounds.top) * returning : lineTip;
-        cursor.move(x, tip, q);
+          q < 0.24
+            ? bounds.left + bounds.width * box
+            : bounds.right + (r.right - bounds.right) * returning;
+        const y =
+          q < 0.24
+            ? bounds.top + bounds.height * box
+            : bounds.bottom + (typingBottom - bounds.bottom) * returning;
+        cursor.move(x, y, q);
       });
     }
 
@@ -345,17 +385,6 @@ export function initializeAssembly() {
       const src = animate && placement === 1 ? media.dataset.gifSrc : still;
       if (src && img.getAttribute("src") !== src) img.src = src;
     }
-    const socialPhase =
-      !pin && firstSocialIcon
-        ? 0.84 +
-          flowPhase(
-            firstSocialIcon,
-            0.84,
-            0.995,
-            firstSocialIcon.getBoundingClientRect().height / 2,
-          ) *
-            0.155
-        : scrollPhase;
     placeIcons((element, kind, start, end) => {
       if (pin || kind === "social")
         return clamp(

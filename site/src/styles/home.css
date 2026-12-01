@@ -11,7 +11,7 @@
   --page-inset: clamp(14px, 2.15vw, 36px);
 }
 .home .main.main--wide {
-  --content-width: 1600px;
+  --content-width: inherit;
   padding-block: 0 0.8rem;
 }
 .home #hero {
@@ -81,7 +81,7 @@
 .home .feature {
   position: relative;
   margin-top: -3.6cqw;
-  min-height: 40cqw;
+  min-height: var(--feature-height, 40cqw);
 }
 .home .cover,
 .home [data-cover-media],
@@ -119,6 +119,13 @@
   padding-inline-start: clamp(10px, 1.2vw, 22px);
 }
 @media (min-width: 841px) {
+  .home {
+    --content-width: clamp(1600px, 130svh, 1800px);
+  }
+  .home .main.main--wide {
+    flex-grow: 0;
+    padding-block-end: clamp(1.25rem, 2.4svh, 2.5rem);
+  }
   .spread {
     grid-template-areas: "profile cover projects";
   }
@@ -139,6 +146,11 @@
   }
   .home [data-project-rail] {
     grid-area: projects;
+  }
+}
+@media (min-width: 1700px) and (min-height: 1100px) {
+  .home .feature {
+    --feature-height: clamp(40cqw, 57svh, 48cqw);
   }
 }
 @media (width < 841px) {

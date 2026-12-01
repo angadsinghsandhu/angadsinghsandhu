@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { socialWindow } from "../src/client/home/assembly-agent";
 
 test("the swarm measures text, resolves glyphs, draws rules, and places icons", async ({
   page,
@@ -34,6 +35,26 @@ test("the swarm measures text, resolves glyphs, draws rules, and places icons", 
 
   const name = page.locator("[data-assembly=first-name]");
   const typeCursor = page.locator('[data-agent="Type"]:visible').first();
+  await sample(0.054);
+  const draft = page
+    .locator('[data-agent="Type"] + .assembly-selection')
+    .first();
+  const dragging = await draft.evaluate((selection) => {
+    const bounds = selection.getBoundingClientRect();
+    const tip = selection.previousElementSibling!.getBoundingClientRect();
+    return {
+      width: bounds.width,
+      height: bounds.height,
+      x: tip.left - bounds.right,
+      y: tip.top - bounds.bottom,
+    };
+  });
+  expect(dragging.width).toBeGreaterThan(50);
+  expect(dragging.height).toBeGreaterThan(40);
+  expect(dragging.height).toBeLessThan(280);
+  expect(Math.abs(dragging.x)).toBeLessThan(2);
+  expect(Math.abs(dragging.y)).toBeLessThan(2);
+
   await sample(0.072);
   await expect(
     page.locator(".assembly-selection:visible").first(),
@@ -43,6 +64,17 @@ test("the swarm measures text, resolves glyphs, draws rules, and places icons", 
   );
   await expect(name).toHaveAttribute("data-typed", "0");
   await expect(page.locator(".assembly-guardrails:visible")).toBeVisible();
+
+  const firstBounds = (await draft.boundingBox())!;
+  await sample(0.269);
+  const last = page
+    .locator('[data-agent="Type"]:visible + .assembly-selection')
+    .first();
+  const lastBounds = (await last.boundingBox())!;
+  expect(lastBounds.y).toBeCloseTo(firstBounds.y, 0);
+  expect(lastBounds.height).toBeCloseTo(firstBounds.height, 0);
+  const nameplateTop = (await name.boundingBox())!.y;
+  expect(firstBounds.y - nameplateTop).toBeGreaterThan(20);
 
   await sample(0.41);
   await expect(page.locator('[data-agent="Layout rule"]')).toBeVisible();
@@ -54,6 +86,13 @@ test("the swarm measures text, resolves glyphs, draws rules, and places icons", 
     "background-image",
     /linear-gradient/,
   );
+
+  await sample(0.0735);
+  const approaching = (await typeCursor.boundingBox())!;
+  await sample(0.0755);
+  const writing = (await typeCursor.boundingBox())!;
+  expect(Math.abs(approaching.y - writing.y)).toBeLessThan(2);
+  expect(Math.abs(approaching.x - writing.x)).toBeLessThan(100);
 
   await sample(0.12);
   const cipher = name.locator("[data-cipher]");
@@ -69,14 +108,17 @@ test("the swarm measures text, resolves glyphs, draws rules, and places icons", 
       .querySelector('[data-agent="Type"]:not([hidden])')!
       .getBoundingClientRect();
     return {
-      x: Math.abs(tip.left - glyph.left),
-      y: tip.top - glyph.top,
-      height: glyph.height,
+      x: Math.abs(tip.left - glyph.right),
+      y: tip.top,
+      boxBottom: document
+        .querySelector(
+          '[data-agent="Type"]:not([hidden]) + .assembly-selection',
+        )!
+        .getBoundingClientRect().bottom,
     };
   });
   expect(caretDistance.x).toBeLessThan(2);
-  expect(caretDistance.y).toBeGreaterThan(0);
-  expect(caretDistance.y).toBeLessThan(caretDistance.height);
+  expect(caretDistance.y).toBeCloseTo(caretDistance.boxBottom, 0);
   await expect(typeCursor).toBeVisible();
 
   await sample(0.026);
@@ -106,23 +148,17 @@ test("the swarm measures text, resolves glyphs, draws rules, and places icons", 
   expect(Number(progress)).toBeGreaterThan(0);
   expect(Number(progress)).toBeLessThan(1);
   const iconAgent = page.locator('[data-agent="Icons"]');
-  for (const [start, end, icon] of [
-    [0.17, 0.23, "menu"],
-    [0.63, 0.71, "cover"],
-    [0.74, 0.81, "resume"],
-    ...Array.from(
-      { length: 4 },
-      (_, i) =>
-        [
-          0.84 + (0.155 * i) / 4,
-          0.84 + (0.155 * (i + 1)) / 4,
-          "social",
-        ] as const,
-    ),
+  for (const [start, end, icon, index] of [
+    [0.17, 0.23, "menu", 0],
+    [0.63, 0.71, "cover", 0],
+    [0.74, 0.81, "resume", 0],
+    ...Array.from({ length: 4 }, (_, index) => {
+      const window = socialWindow(index, 4);
+      return [window.start, window.placed, "social", index] as const;
+    }),
   ] as const) {
-    const target = page
-      .locator(`[data-assembly-icon=${icon}]`)
-      .nth(icon === "social" ? Math.round(((start - 0.84) * 4) / 0.155) : 0);
+    const target = page.locator(`[data-assembly-icon=${icon}]`).nth(index);
+    const label = target.locator("..").locator("[data-assembly-label]");
     await sample(start + (end - start) * 0.32);
     await expect(iconAgent).toBeVisible();
     await expect(
@@ -133,13 +169,15 @@ test("the swarm measures text, resolves glyphs, draws rules, and places icons", 
       "0",
     );
     await expect(target).toHaveCSS("opacity", "0");
-    for (const fraction of [0.51, 0.65]) {
+    for (const fraction of icon === "social" ? [0.47, 0.77] : [0.51, 0.65]) {
       await sample(start + (end - start) * fraction);
       await expect(iconAgent.locator(".assembly-click")).not.toHaveCSS(
         "opacity",
         "0",
       );
       await expect(target).toHaveCSS("opacity", "0");
+      if (icon === "social")
+        await expect(label).toHaveAttribute("data-typed", "0");
       const [tip, bounds] = await Promise.all([
         iconAgent.boundingBox(),
         target.boundingBox(),
@@ -147,9 +185,14 @@ test("the swarm measures text, resolves glyphs, draws rules, and places icons", 
       expect(Math.abs(tip!.x - bounds!.x - bounds!.width / 2)).toBeLessThan(1);
       expect(Math.abs(tip!.y - bounds!.y - bounds!.height / 2)).toBeLessThan(1);
     }
-    await sample(start + (end - start) * 0.78);
+    await sample(start + (end - start) * (icon === "social" ? 0.9 : 0.78));
     await expect(target).toHaveCSS("opacity", "1");
     await expect(target).toHaveCSS("translate", "none");
+    if (icon === "social") {
+      await sample(end + (socialWindow(index, 4).end - end) * 0.65);
+      await expect(label.locator("[data-cipher]")).toHaveCount(1);
+      await expect(target).toHaveCSS("opacity", "1");
+    }
     if (icon === "cover") {
       const offset = await target
         .locator("path")
@@ -203,4 +246,34 @@ test("the desktop spread aligns both side columns and fades the project loop", a
   );
   await page.locator("[data-project-rail] .entry a").first().focus();
   await expect(view).toHaveCSS("mask-image", "none");
+});
+
+test("the tall desktop footer follows the poster with bounded spacing", async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [1711, 1035],
+    [2559, 1394],
+  ]) {
+    await page.setViewportSize({ width: width!, height: height! });
+    await page.goto("/");
+    await expect(page.locator("body")).toHaveAttribute("data-pinned", "");
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      scrollTo(0, document.documentElement.scrollHeight);
+    });
+    await expect(page.locator("[data-project-rail]")).toHaveAttribute(
+      "data-loop-ready",
+      "",
+    );
+    const gap = await page
+      .locator(".spread")
+      .evaluate(
+        (spread) =>
+          document.querySelector("footer")!.getBoundingClientRect().top -
+          spread.getBoundingClientRect().bottom,
+      );
+    expect(gap).toBeGreaterThanOrEqual(20);
+    expect(gap).toBeLessThanOrEqual(40);
+  }
 });

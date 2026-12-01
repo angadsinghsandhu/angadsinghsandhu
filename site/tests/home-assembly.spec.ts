@@ -111,7 +111,7 @@ test("a scroll scrubs real labels, reverses and respects focus and motion prefer
     ["[data-assembly=cover-title]", 0.58],
     ["[data-assembly=project-summary]", 0.55],
     ["[data-assembly=cta]", 0.73],
-    ["footer [data-assembly-label]", 0.862],
+    ["footer [data-assembly-label]", 0.851],
   ] as const) {
     await sample(p);
     const labels = page.locator(selector);
@@ -136,7 +136,7 @@ test("a scroll scrubs real labels, reverses and respects focus and motion prefer
   await expect(
     page.locator(".assembly-agent:visible").filter({ hasText: "Index · type" }),
   ).toBeInViewport();
-  await sample(0.958);
+  await sample(0.996);
   const footerAgent = page
     .locator(".assembly-agent:visible")
     .filter({ hasText: "Nav · type" });
@@ -146,10 +146,10 @@ test("a scroll scrubs real labels, reverses and respects focus and motion prefer
     .getByRole("link", { name: "Buy Me a Coffee", exact: true })
     .locator("[data-assembly-label]")
     .evaluate((label) => {
-      const { left, top, height } = label
+      const { right, bottom } = label
         .querySelector("[data-cipher]")!
         .getBoundingClientRect();
-      return { x: left, y: top + height * 0.84 };
+      return { x: right, y: bottom };
     });
   const tip = (await footerAgent.boundingBox())!;
   expect(caret.x).toBeGreaterThan(1374 - 82);
@@ -314,40 +314,71 @@ test("320px natural scroll draws the masthead and lower labels in view", async (
     expect(tip).toBeCloseTo(center, 0);
   }
 
-  const sawSocialPlacement = await page.evaluate(async () => {
-    const icon = document.querySelector<SVGElement>(
-      "[data-assembly-icon=social]",
-    )!;
-    const firstVisible =
-      icon.getBoundingClientRect().top + scrollY - innerHeight;
-    const limit = document.documentElement.scrollHeight - innerHeight;
-    for (let y = Math.max(0, Math.ceil(firstVisible)); y < limit; y += 3) {
-      scrollTo(0, y);
-      await new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve)),
-      );
-      const cursor = document.querySelector(
-        '[data-agent="Icons"]:not([hidden])',
-      );
-      const style = getComputedStyle(icon);
-      if (
-        cursor &&
-        style.opacity === "0" &&
-        Number(
-          getComputedStyle(cursor.querySelector(".assembly-click")!).opacity,
-        ) > 0 &&
-        icon.getBoundingClientRect().top < innerHeight
-      )
-        return true;
-    }
-    return false;
-  });
-  expect(sawSocialPlacement).toBe(true);
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await expect.poll(mastheadIsSet).toBe(true);
   await page.evaluate(() => scrollTo(0, 0));
   await expect(page.getByText("Scroll to build the website")).toBeVisible();
   expect(await mastheadIsSet()).toBe(false);
+});
+
+test("wrapped mobile footer places all four icons with two centered clicks each", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 280, height: 680 });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  const pulses = await page.evaluate(async () => {
+    const icons = [...document.querySelectorAll("[data-assembly-icon=social]")];
+    const cursor = document.querySelector('[data-agent="Icons"]')!;
+    const ring = cursor.querySelector(".assembly-click")!;
+    const limit = document.documentElement.scrollHeight - innerHeight;
+    const pulses = icons.map(() => 0);
+    let last = -1;
+    for (let y = Math.max(1, limit - 180); y < limit; y++) {
+      scrollTo(0, y);
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+      const tip = cursor.getBoundingClientRect();
+      const index =
+        !cursor.hasAttribute("hidden") &&
+        Number(getComputedStyle(ring).opacity) > 0
+          ? icons.findIndex((icon) => {
+              const slot = icon.getBoundingClientRect();
+              const typed = icon
+                .parentElement!.querySelector("[data-assembly-label]")!
+                .getAttribute("data-typed");
+              return (
+                typed === "0" &&
+                getComputedStyle(icon).opacity === "0" &&
+                slot.bottom < innerHeight &&
+                Math.abs(tip.left - slot.left - slot.width / 2) < 1 &&
+                Math.abs(tip.top - slot.top - slot.height / 2) < 1
+              );
+            })
+          : -1;
+      if (index >= 0 && index !== last) pulses[index]!++;
+      last = index;
+    }
+    return pulses;
+  });
+  expect(pulses).toEqual([2, 2, 2, 2]);
+});
+
+test("a tiny natural scroll range leaves the complete poster visible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto("/");
+  const height = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return document.documentElement.scrollHeight - 20;
+  });
+  await page.setViewportSize({ width: 320, height });
+  await expect(page.locator("body")).not.toHaveAttribute("data-drawing", "");
+  await expect(page.getByText("Scroll to build the website")).toBeHidden();
+  for (const icon of await page.locator("[data-assembly-icon=social]").all())
+    await expect(icon).toHaveCSS("opacity", "1");
 });
 
 test("a tall narrow viewport renders the complete poster without a scroll range", async ({

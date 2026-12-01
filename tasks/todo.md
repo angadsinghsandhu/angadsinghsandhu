@@ -28,3 +28,13 @@ P8 is based on protected Portfolio main at `8c93520`. Its preview assets remain 
 ## Review results
 
 The opening, shared icon selection and click sequence, SVG arrow stroke, aligned columns, and loop fades passed the standalone Portfolio gate. Independent browser review found the mobile menu timing and short desktop scroll issues. The final regression tests cover both.
+
+# Homepage selection and large-screen layout
+
+- [x] Verify diagonal selections, painted masthead bounds, bottom-right typing, and footer icon order.
+- [x] Keep the footer near the hero at laptop and larger desktop sizes.
+- [x] Review browser evidence and update the existing PR.
+
+## Review results
+
+The standalone gate passed with 50 Chromium checks. Browser checks verified both clicks for all four icons in a wrapped 280px footer, smooth cursor handoff, matching masthead selection bounds, and the footer spacing at 1711 × 1035 and 2559 × 1394.

@@ -2,6 +2,14 @@ export function clamp(value: number) {
   return Math.max(0, Math.min(1, value));
 }
 
+export const socialStart = 0.81;
+
+export function socialWindow(index: number, count: number) {
+  const span = (1 - socialStart) / count;
+  const start = socialStart + index * span;
+  return { start, end: Math.min(1, start + span), placed: start + span * 0.63 };
+}
+
 function interpolate(start: number, end: number, progress: number) {
   const eased = progress * progress * (3 - 2 * progress);
   return start + (end - start) * eased;
@@ -66,11 +74,10 @@ export function assemblyAgent(
       const height = Math.round(bounds.height);
       selection.hidden = false;
       selection.style.transform = `translate(${bounds.left}px,${bounds.top}px)`;
-      selection.style.width = `${width}px`;
-      selection.style.height = `${height}px`;
-      outline.style.clipPath = `inset(0 ${(1 - progress) * 100}% 0 0)`;
+      selection.style.width = `${bounds.width * progress}px`;
+      selection.style.height = `${bounds.height * progress}px`;
       measure.textContent = `${width} × ${height}`;
-      measure.hidden = progress < 0.92;
+      measure.hidden = progress < 1;
       selection.toggleAttribute(
         "data-measure-above",
         bounds.bottom + 20 > innerHeight,
@@ -85,7 +92,7 @@ export function placeAssemblyIcons(layer: HTMLElement) {
     ["menu", 0.17, 0.23],
     ["cover", 0.63, 0.71],
     ["resume", 0.74, 0.81],
-    ["social", 0.84, 0.995],
+    ["social", socialStart, 1],
   ] as const;
   const icons = intervals.flatMap(([kind, start, end]) => {
     const matches = Array.from(
@@ -96,8 +103,9 @@ export function placeAssemblyIcons(layer: HTMLElement) {
     return matches.map((element, index) => ({
       element,
       kind,
-      start: start + ((end - start) * index) / matches.length,
-      end: start + ((end - start) * (index + 1)) / matches.length,
+      start:
+        kind === "social" ? socialWindow(index, matches.length).start : start,
+      end: kind === "social" ? socialWindow(index, matches.length).placed : end,
     }));
   });
 
@@ -118,20 +126,25 @@ export function placeAssemblyIcons(layer: HTMLElement) {
         focus.contains(element)
           ? 1
           : phaseFor(element, kind, start, end);
-      const reveal = 0.7;
+      const social = kind === "social";
+      const reveal = social ? 0.85 : 0.7;
       if (progress > 0 && progress < 1 && element.getClientRects().length) {
         const bounds = element.getBoundingClientRect();
-        const box = clamp((progress - 0.14) / 0.22);
-        const center = clamp((progress - 0.36) / 0.12);
+        const box = clamp((progress - 0.14) / 0.16);
+        const center = clamp((progress - 0.3) / 0.08);
         const x = bounds.left + bounds.width * interpolate(box, 0.5, center);
-        const y = bounds.top + (bounds.height / 2) * center;
-        cursor.frame(bounds, box);
+        const y = bounds.top + bounds.height * interpolate(box, 0.5, center);
+        if (box > 0) cursor.frame(bounds, box);
         cursor.move(x, y, progress);
         cursor.click(
           Math.max(
             0,
-            1 - Math.abs(progress - 0.51) / 0.05,
-            1 - Math.abs(progress - 0.65) / 0.05,
+            1 -
+              Math.abs(progress - (social ? 0.47 : 0.48)) /
+                (social ? 0.08 : 0.052),
+            1 -
+              Math.abs(progress - (social ? 0.77 : 0.67)) /
+                (social ? 0.08 : 0.052),
           ),
         );
       }

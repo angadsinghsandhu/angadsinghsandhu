@@ -9,6 +9,34 @@ export function characterCount(
   );
 }
 
+// The transformed nameplate line box includes leading above its painted capitals.
+export function posterInkBounds(
+  element: HTMLElement,
+  range: Range,
+  context: CanvasRenderingContext2D,
+  bounds: DOMRect,
+) {
+  const { fontFamily, fontSize, fontWeight, letterSpacing } =
+    getComputedStyle(element);
+  context.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+  context.letterSpacing = letterSpacing;
+  const ink = context.measureText("ANGAD SANDHU");
+  const word = context.measureText(element.textContent.trim().toUpperCase());
+  const fontHeight = ink.fontBoundingBoxAscent + ink.fontBoundingBoxDescent;
+  if (!fontHeight || !word.width) return bounds;
+  range.selectNodeContents(element);
+  const line = range.getBoundingClientRect();
+  const scale = line.height / fontHeight;
+  const baseline = line.top + ink.fontBoundingBoxAscent * scale;
+  const scaleX = bounds.width / word.width;
+  return new DOMRect(
+    bounds.left - word.actualBoundingBoxLeft * scaleX - 2,
+    baseline - ink.actualBoundingBoxAscent * scale - 2,
+    (word.actualBoundingBoxLeft + word.actualBoundingBoxRight) * scaleX + 4,
+    (ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent) * scale + 4,
+  );
+}
+
 const symbols = "!@#$%&*+/<>?";
 
 export function prepareLabel(element: HTMLElement, segmenter: Intl.Segmenter) {
@@ -24,6 +52,9 @@ export function prepareLabel(element: HTMLElement, segmenter: Intl.Segmenter) {
     node.after(tail);
     return { node, full, offsets, tail };
   });
+  const first = runs.find(({ full }) => /\S/u.test(full));
+  const start = first?.full.search(/\S/u) ?? 0;
+  const firstEnd = first?.offsets.find((end) => end > start) ?? start;
   const length = runs.reduce((sum, run) => sum + run.offsets.length - 1, 0);
   element.dataset.length = String(length);
   let previous = -1;
@@ -62,6 +93,10 @@ export function prepareLabel(element: HTMLElement, segmenter: Intl.Segmenter) {
             caret.setEnd(node, offset);
           }
           left -= n;
+        }
+        if (!count && first?.tail.firstChild instanceof Text) {
+          caret.setStart(first.tail.firstChild, start);
+          caret.setEnd(first.tail.firstChild, firstEnd);
         }
         previous = count;
         previousCipher = cipher;
