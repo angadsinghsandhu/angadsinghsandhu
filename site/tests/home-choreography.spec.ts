@@ -1,27 +1,44 @@
 import { expect, test } from "@playwright/test";
+import { assemblyDurationMs } from "../src/client/home/assembly";
 import { socialWindow } from "../src/client/home/assembly-agent";
 
 test("the swarm measures text, resolves glyphs, draws rules, and places icons", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1374, height: 916 });
+  await page.addInitScript(() => {
+    let callback: FrameRequestCallback | undefined;
+    window.requestAnimationFrame = (next) => {
+      callback = next;
+      return 1;
+    };
+    window.cancelAnimationFrame = () => {
+      callback = undefined;
+    };
+    Object.assign(window, {
+      stepAssembly(now: number) {
+        const pending = callback;
+        callback = undefined;
+        pending?.(now);
+      },
+    });
+  });
   await page.goto("/");
   for (const name of ["Skip assembly", "Pause artwork", "Pause project list"])
     await expect(page.getByRole("button", { name })).toHaveCount(0);
 
-  const sample = async (progress: number) => {
-    await page.evaluate(
-      (p) =>
-        scrollTo(0, p * (document.documentElement.scrollHeight - innerHeight)),
-      progress,
-    );
-    await page.evaluate(
-      () =>
-        new Promise((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(resolve)),
-        ),
-    );
-  };
+  const sample = (progress: number) =>
+    page.evaluate((p) => {
+      (window as unknown as { stepAssembly(now: number): void }).stepAssembly(
+        p,
+      );
+    }, progress * assemblyDurationMs);
+  await expect
+    .poll(async () => {
+      await sample(0);
+      return page.locator("body").getAttribute("data-drawing");
+    })
+    .toBe("");
   await sample(0.002);
   await expect(page.locator("summary [data-assembly-label]")).toHaveAttribute(
     "data-typed",
@@ -126,14 +143,10 @@ test("the swarm measures text, resolves glyphs, draws rules, and places icons", 
   await sample(0.219);
   expect((await typeCursor.boundingBox())!.x).toBeGreaterThan(1200);
 
-  const progress = await page.evaluate(async () => {
+  const progress = await page.evaluate((duration) => {
     for (let i = 100; i < 240; i++) {
-      scrollTo(
-        0,
-        (i / 250) * (document.documentElement.scrollHeight - innerHeight),
-      );
-      await new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      (window as unknown as { stepAssembly(now: number): void }).stepAssembly(
+        (i / 250) * duration,
       );
       const line = document.querySelector(
         '[data-agent="Row rule"]:not([hidden])',
@@ -144,7 +157,7 @@ test("the swarm measures text, resolves glyphs, draws rules, and places icons", 
       if (line && Number(rule) > 0 && Number(rule) < 1) return rule;
     }
     return "";
-  });
+  }, assemblyDurationMs);
   expect(Number(progress)).toBeGreaterThan(0);
   expect(Number(progress)).toBeLessThan(1);
   const iconAgent = page.locator('[data-agent="Icons"]');
@@ -214,10 +227,10 @@ test("the desktop spread aligns both side columns and fades the project loop", a
 }) => {
   await page.setViewportSize({ width: 1751, height: 960 });
   await page.goto("/");
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await expect(page.locator("[data-project-rail]")).toHaveAttribute(
     "data-loop-ready",
     "",
+    { timeout: 12000 },
   );
   const [about, projects, feature] = await Promise.all(
     ["#about", "[data-project-rail]", ".feature"].map((selector) =>
@@ -265,14 +278,11 @@ test("the tall desktop poster fills the viewport with a bounded footer gap", asy
   ]) {
     await page.setViewportSize({ width: width!, height: height! });
     await page.goto("/");
-    await expect(page.locator("body")).toHaveAttribute("data-pinned", "");
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-      scrollTo(0, document.documentElement.scrollHeight);
-    });
+
     await expect(page.locator("[data-project-rail]")).toHaveAttribute(
       "data-loop-ready",
       "",
+      { timeout: 12000 },
     );
     const { gap, bottom, aligned } = await page
       .locator(".spread")

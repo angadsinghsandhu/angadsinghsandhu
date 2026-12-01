@@ -109,15 +109,7 @@ export function placeAssemblyIcons(layer: HTMLElement) {
     }));
   });
 
-  return (
-    phaseFor: (
-      element: HTMLElement | SVGElement,
-      kind: string,
-      start: number,
-      end: number,
-    ) => number,
-    focus: Element | null,
-  ) => {
+  return (phase: number, focus: Element | null) => {
     cursor.clear();
     for (const icon of icons) {
       const { element, kind, start, end } = icon;
@@ -125,7 +117,7 @@ export function placeAssemblyIcons(layer: HTMLElement) {
         focus?.matches(":is(a,summary,button):focus-visible") &&
         focus.contains(element)
           ? 1
-          : phaseFor(element, kind, start, end);
+          : clamp((phase - start) / (end - start));
       const social = kind === "social";
       const reveal = social ? 0.85 : 0.7;
       if (progress > 0 && progress < 1 && element.getClientRects().length) {

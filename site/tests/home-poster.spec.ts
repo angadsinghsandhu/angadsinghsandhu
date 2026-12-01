@@ -6,7 +6,7 @@ test("the static poster exposes every project once in the rail", async ({
 }) => {
   const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
   await page.goto("/");
-  await expect(page.getByText("Scroll to build the website")).toBeHidden();
+  await expect(page.getByText("Building the future...")).toBeHidden();
   const rail = page.getByRole("navigation", { name: "Project index" });
   await expect(rail.getByRole("list")).toHaveCount(1);
   await expect(rail.getByRole("listitem").getByRole("link")).toHaveCount(3);
@@ -40,7 +40,11 @@ test("a completed rail pauses in place and keeps its focused row in view", async
   await page.setViewportSize({ width: 1374, height: 916 });
   await page.goto("/");
   const rail = page.locator("[data-project-rail]");
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-assembly-complete",
+    "",
+    { timeout: 12000 },
+  );
   const track = rail.locator(".track");
   const position = () => track.evaluate((el) => getComputedStyle(el).transform);
   await expect.poll(position).not.toBe("none");
@@ -161,8 +165,11 @@ test("the featured project arrow grows up and right on hover", async ({
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1374, height: 916 });
   await page.goto("/");
-  await expect(page.locator("body")).toHaveAttribute("data-pinned", "");
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-assembly-complete",
+    "",
+    { timeout: 12000 },
+  );
   const arrow = page.locator(".cover .diagonal-arrow");
   await expect(arrow).toHaveCSS("opacity", "1");
   const baseline = (await arrow.boundingBox())!;
@@ -184,4 +191,26 @@ test("the featured project arrow grows up and right on hover", async ({
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(arrow).toHaveCSS("transform", "none");
+});
+
+test("a project focused during assembly stays in view when the loop starts", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1374, height: 916 });
+  await page.goto("/");
+  const rail = page.locator("[data-project-rail]");
+  await expect(rail).toHaveAttribute("data-writing-rows", "");
+  const link = rail.getByRole("link", { name: "Dagnam.AI", exact: true });
+  await link.focus();
+  await expect(rail).toHaveAttribute("data-loop-ready", "", { timeout: 12000 });
+  await expect(link).toBeFocused();
+  await expect
+    .poll(() =>
+      link.evaluate((el) => {
+        const row = el.closest("li")!.getBoundingClientRect();
+        const clip = el.closest(".window")!.getBoundingClientRect();
+        return row.top >= clip.top - 1 && row.bottom <= clip.bottom + 1;
+      }),
+    )
+    .toBe(true);
 });

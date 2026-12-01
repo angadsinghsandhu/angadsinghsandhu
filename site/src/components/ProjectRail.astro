@@ -127,12 +127,17 @@ const rows = [
   document
     .querySelectorAll<HTMLElement>("[data-project-rail]")
     .forEach((rail) => {
-      rail.addEventListener("focusin", (event) => {
+      function keepFocusedRowVisible() {
         rail.style.removeProperty("--focus-offset");
-        const row =
-          event.target instanceof Element && event.target.closest("li");
+        const row = document.activeElement?.closest("li");
         const view = rail.querySelector(".window");
-        if (!row || !view || getComputedStyle(view).overflow !== "clip") return;
+        if (
+          !row ||
+          !rail.contains(row) ||
+          !view ||
+          getComputedStyle(view).overflow !== "clip"
+        )
+          return;
         requestAnimationFrame(() => {
           if (!row.contains(document.activeElement)) return;
           const bounds = view.getBoundingClientRect();
@@ -142,6 +147,10 @@ const rows = [
             Math.min(bounds.bottom - item.bottom, 0);
           rail.style.setProperty("--focus-offset", `${offset}px`);
         });
+      }
+      rail.addEventListener("focusin", keepFocusedRowVisible);
+      new MutationObserver(keepFocusedRowVisible).observe(rail, {
+        attributeFilter: ["data-loop-ready"],
       });
     });
 </script>

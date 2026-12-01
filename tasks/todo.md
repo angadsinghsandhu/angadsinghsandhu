@@ -58,3 +58,13 @@ At 1711 × 1035 and 2559 × 1394 the three columns shared the bottom edge, with 
 ## Review results
 
 The desktop profile is centered. Both desktop sizes retained compact rows, six noninteractive placeholders, and a continuous loop. The featured arrow grew up and right on hover and focus and respected reduced motion. The full standalone gate passed with 51 Chromium checks.
+
+# Automatic homepage assembly
+
+- [x] Verify the loader waits for assets and the animation completes without scroll input.
+- [x] Replace scroll progress with a timed sequence, retaining the static and keyboard fallbacks.
+- [x] Verify the timeline, responsive layouts, and final preview before updating the PR.
+
+## Review results
+
+Chromium verified deferred artwork, an automatic entrance with zero desktop scroll, the shared choreography, natural mobile scrolling after completion, the keyboard skip link, and carousel focus at the automatic handoff. Missing modules or unavailable artwork leave the poster usable. The standalone gate passed.

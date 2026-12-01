@@ -7,6 +7,8 @@ import {
 } from "./assembly-agent";
 import { characterCount, posterInkBounds, prepareLabel } from "./text-assembly";
 
+export const assemblyDurationMs = 8500;
+
 export function intervals(lengths: number[], start: number, end: number) {
   const total = lengths.reduce((a, b) => a + b, 0);
   let offset = 0;
@@ -31,13 +33,17 @@ export function initializeAssembly() {
     !stage ||
     missedOpening ||
     !globalThis.Intl?.Segmenter ||
-    !globalThis.ResizeObserver ||
     !globalThis.matchMedia ||
     !document.createRange().getBoundingClientRect
-  )
+  ) {
+    body.setAttribute("data-assembly-complete", "");
     return;
+  }
   const reduced = matchMedia(
     "(prefers-reduced-motion: reduce), (forced-colors: active)",
+  );
+  const desktop = matchMedia(
+    "(min-width: 841px) and (hover: hover) and (pointer: fine)",
   );
   const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
   const layer = document.createElement("div");
@@ -70,7 +76,6 @@ export function initializeAssembly() {
     const social = selector.startsWith("footer ");
     return {
       labels,
-      social,
       windows: social
         ? labels.map((_, index) => {
             const window = socialWindow(index, labels.length);
@@ -101,9 +106,6 @@ export function initializeAssembly() {
   const footer = stage.querySelector("footer");
   const posterRange = document.createRange();
   const posterMeasure = document.createElement("canvas").getContext("2d");
-  const socialIcons = Array.from(
-    footer?.querySelectorAll("[data-assembly-icon=social]") ?? [],
-  );
   const introCovered = stage.querySelectorAll<HTMLElement>(
     ":scope > :is(header, main, footer)",
   );
@@ -117,93 +119,31 @@ export function initializeAssembly() {
     return handle;
   });
   const still = img?.getAttribute("src");
-  let warmCover: HTMLImageElement | undefined;
-  let skipped = false;
+  let gifReady = false;
   let frame = 0;
-  let measurePin = true;
-  let fitsPinned = false;
-  function draw() {
-    frame = 0;
-    if (!stage) return;
-    const animate = !reduced.matches && !skipped;
-    const canPin = animate && innerWidth > 840;
-    const previousScroll = canPin && measurePin ? scrollY : 0;
-    if (canPin && measurePin) {
-      // Measuring the compact layout mid-scroll can clamp the fallback's scroll position.
-      rail?.setAttribute("data-assembling", "");
-      fitsPinned = stage.scrollHeight <= innerHeight + 1;
-      measurePin = false;
-    }
-    const pin = canPin && fitsPinned;
-    body.toggleAttribute("data-pinned", pin);
-    rail?.toggleAttribute("data-assembling", pin);
-    if (previousScroll && scrollY < previousScroll) scrollTo(0, previousScroll);
-    const distance = document.documentElement.scrollHeight - innerHeight;
-    const y = scrollY;
-    const drawing = animate && distance >= 90;
-    const p = drawing ? clamp(y / distance) : 1;
-    const scrollPhase = pin
-      ? p
-      : drawing
-        ? clamp(y / Math.min(180, distance))
-        : 1;
+  let started: number | undefined;
+  let complete = false;
+  let loadingDeadline = 0;
+
+  function setOpening(opening: boolean) {
+    body.toggleAttribute("data-opening", opening);
+    for (const section of introCovered) section.inert = opening;
+  }
+
+  function render(progress: number) {
+    const drawing = progress < 1;
+    const animate = !reduced.matches;
+    const compact = animate && desktop.matches;
+    rail?.toggleAttribute("data-assembling", compact);
+    rail?.toggleAttribute("data-loop-ready", compact && !drawing);
     body.toggleAttribute("data-drawing", drawing);
-    const opening = drawing && y === 0;
-    if (body.hasAttribute("data-opening") !== opening) {
-      body.toggleAttribute("data-opening", opening);
-      for (const section of introCovered) section.inert = opening;
-    }
-    if (opening && !warmCover && media?.dataset.gifSrc) {
-      warmCover = new Image();
-      warmCover.fetchPriority = "low";
-      warmCover.src = media.dataset.gifSrc;
-    }
     const focused = document.activeElement;
-    const writingRows = pin && p >= 0.4 && p < 0.9;
-    const visibleHeight = innerHeight;
-
-    function flowPhase(element: Element, a: number, b: number, entryInset = 0) {
-      if (p === 1) return 1;
-      const top = element.getBoundingClientRect().top + y;
-      if (top < visibleHeight || element.closest("header, #nameplate")) {
-        const phase = element.closest("header")
-          ? clamp(y / Math.min(100, distance))
-          : scrollPhase;
-        return clamp((phase - a) / (b - a));
-      }
-      const start = top - visibleHeight + entryInset;
-      const end = Math.min(
-        distance,
-        start + Math.min(128, visibleHeight * 0.2),
-      );
-      return end > start ? clamp((y - start) / (end - start)) : 0;
-    }
-
-    let socialPhase = scrollPhase;
-    if (!pin && drawing && socialIcons.length) {
-      // Give every icon a full turn after its box is inside the viewport.
-      const turn = socialIcons.reduce((available, icon, index) => {
-        const entry = Math.max(
-          0,
-          icon.getBoundingClientRect().bottom + y - visibleHeight + 2,
-        );
-        return Math.min(
-          available,
-          (distance - entry) / (socialIcons.length - index),
-        );
-      }, 45);
-      const duration = turn * socialIcons.length;
-      if (duration > 0) {
-        socialPhase =
-          socialStart +
-          clamp(1 - (distance - y) / duration) * (1 - socialStart);
-      }
-    }
+    const writingRows = compact && progress >= 0.4 && progress < 0.9;
 
     rail?.toggleAttribute("data-writing-rows", writingRows);
-    if (viewport && (!writingRows || p <= 0.4)) viewport.scrollTop = 0;
+    if (viewport && !writingRows) viewport.scrollTop = 0;
     rowCursor.clear();
-    for (const { labels, social, windows, cursor } of scripts) {
+    for (const { labels, windows, cursor } of scripts) {
       cursor.clear();
       labels.forEach(({ element, length, reveal }, index) => {
         const [a, b] = windows[index]!;
@@ -211,9 +151,7 @@ export function initializeAssembly() {
           focused?.matches(":is(a,summary,button):focus-visible") &&
           focused.contains(element)
             ? 1
-            : pin || social
-              ? clamp(((social ? socialPhase : p) - a) / (b - a))
-              : flowPhase(element, a, b);
+            : clamp((progress - a) / (b - a));
         const row =
           element.dataset.assembly === "project-summary"
             ? element.closest("li")
@@ -280,7 +218,7 @@ export function initializeAssembly() {
       });
     }
 
-    guardrails.hidden = !drawing || opening || scrollPhase >= 0.93;
+    guardrails.hidden = !drawing || progress === 0 || progress >= 0.93;
     if (!guardrails.hidden && hero) {
       const bounds = hero.getBoundingClientRect();
       guardrails.style.setProperty(
@@ -290,25 +228,15 @@ export function initializeAssembly() {
       guardrails.style.setProperty("--cross", `${Math.max(0, bounds.top)}px`);
       guardrails.style.setProperty(
         "--alignment",
-        String(clamp(scrollPhase / 0.17)),
+        String(clamp(progress / 0.17)),
       );
       guardrails.style.opacity = String(
-        clamp(scrollPhase * 14) * clamp((0.93 - scrollPhase) * 12),
+        clamp(progress * 14) * clamp((0.93 - progress) * 12),
       );
     }
-    const guide = clamp(scrollPhase / 0.14);
-    const guideInView = (target: HTMLElement | null | undefined) =>
-      target
-        ? clamp((visibleHeight - target.getBoundingClientRect().top) / 64)
-        : 1;
-    const railGuide = Math.min(
-      clamp((scrollPhase - 0.37) / 0.08),
-      pin || !drawing ? 1 : guideInView(rail),
-    );
-    const footerGuide = Math.min(
-      clamp((scrollPhase - 0.77) / 0.08),
-      pin || !drawing ? 1 : guideInView(footer),
-    );
+    const guide = clamp(progress / 0.14);
+    const railGuide = clamp((progress - 0.37) / 0.08);
+    const footerGuide = clamp((progress - 0.77) / 0.08);
     body.style.setProperty("--rail-guide", String(railGuide));
     body.style.setProperty("--footer-guide", String(footerGuide));
     body.toggleAttribute("data-building", guide < 1);
@@ -323,110 +251,126 @@ export function initializeAssembly() {
         railGuide,
       );
     }
-    if (header && scrollPhase > 0 && scrollPhase < 0.16)
+    if (header && progress > 0 && progress < 0.16)
       guideCursor.move(
         header.clientWidth * guide,
         header.getBoundingClientRect().bottom,
-        scrollPhase / 0.16,
+        progress / 0.16,
       );
     if (
       rail &&
       railGuide > 0 &&
-      (railGuide < 1 || scrollPhase < 0.47) &&
-      scrollPhase > 0.36
+      (railGuide < 1 || progress < 0.47) &&
+      progress > 0.36
     ) {
       const bounds = rail.getBoundingClientRect();
       if (innerWidth > 840)
         guideCursor.move(
           bounds.left,
           bounds.top + bounds.height * railGuide,
-          pin ? clamp((scrollPhase - 0.36) / 0.11) : railGuide,
+          clamp((progress - 0.36) / 0.11),
         );
       else
         guideCursor.move(
           bounds.left + bounds.width * railGuide,
           bounds.top,
-          pin ? clamp((scrollPhase - 0.36) / 0.11) : railGuide,
+          clamp((progress - 0.36) / 0.11),
         );
     }
     if (
       footer &&
       footerGuide > 0 &&
-      (footerGuide < 1 || scrollPhase < 0.87) &&
-      scrollPhase > 0.76
+      (footerGuide < 1 || progress < 0.87) &&
+      progress > 0.76
     ) {
       const bounds = footer.getBoundingClientRect();
       guideCursor.move(
         bounds.left + bounds.width * footerGuide,
         bounds.top,
-        pin ? clamp((scrollPhase - 0.76) / 0.11) : footerGuide,
+        clamp((progress - 0.76) / 0.11),
       );
     }
     imageCursor.clear();
     if (media && img && still) {
-      const placement = clamp((scrollPhase - 0.17) / 0.38);
-      const move = clamp((scrollPhase - 0.22) / 0.27);
+      const placement = clamp((progress - 0.17) / 0.38);
+      const move = clamp((progress - 0.22) / 0.27);
       const ease = move * move * (3 - 2 * move);
-      const scale = 0.32 + 0.68 * clamp((scrollPhase - 0.26) / 0.26);
+      const scale = 0.32 + 0.68 * clamp((progress - 0.26) / 0.26);
       media.style.transform =
         placement === 1
           ? ""
           : `translate(${(1 - ease) * 29}%,${(1 - ease) * 14}%) rotate(${-7 * (1 - ease)}deg) scale(${scale})`;
       media.style.opacity = String(clamp(placement * 5));
       media.toggleAttribute("data-placing", placement > 0 && placement < 1);
-      if (scrollPhase > 0.16 && scrollPhase < 0.58) {
+      if (progress > 0.16 && progress < 0.58) {
         const r = handles[3]!.getBoundingClientRect();
         imageCursor.move(
           r.x + r.width / 2,
           r.y + r.height / 2,
-          (scrollPhase - 0.16) / 0.42,
+          (progress - 0.16) / 0.42,
         );
       }
-      const src = animate && placement === 1 ? media.dataset.gifSrc : still;
+      const src =
+        animate && gifReady && placement === 1 ? media.dataset.gifSrc : still;
       if (src && img.getAttribute("src") !== src) img.src = src;
     }
-    placeIcons((element, kind, start, end) => {
-      if (pin || kind === "social")
-        return clamp(
-          ((kind === "social" ? socialPhase : scrollPhase) - start) /
-            (end - start),
-        );
-      return flowPhase(
-        element,
-        start,
-        end,
-        element.getBoundingClientRect().height / 2,
-      );
-    }, focused);
-    if (rail) {
-      // Focusing a clipped row can nudge the outer scroll slightly upward.
-      const loopStart = rail.hasAttribute("data-loop-ready") ? 0.91 : 0.99;
-      rail.toggleAttribute(
-        "data-loop-ready",
-        !reduced.matches && (pin || skipped) && p >= loopStart,
-      );
+    placeIcons(progress, focused);
+  }
+
+  function finish() {
+    cancelAnimationFrame(frame);
+    clearTimeout(loadingDeadline);
+    complete = true;
+    render(1);
+    setOpening(false);
+    body.setAttribute("data-assembly-complete", "");
+  }
+
+  function draw(now: number) {
+    started ??= now;
+    const progress = clamp((now - started) / assemblyDurationMs);
+    if (progress === 1) {
+      finish();
+      return;
     }
+    render(progress);
+    setOpening(false);
+    frame = requestAnimationFrame(draw);
   }
 
-  function schedule() {
-    if (!frame) frame = requestAnimationFrame(draw);
-  }
-  function scheduleMeasure() {
-    measurePin = true;
-    schedule();
-  }
-
-  skip?.addEventListener("click", () => {
-    skipped = true;
-    draw();
+  skip?.addEventListener("click", finish);
+  reduced.addEventListener("change", finish);
+  desktop.addEventListener("change", () => {
+    if (complete) render(1);
   });
-  reduced.addEventListener("change", scheduleMeasure);
-  addEventListener("scroll", schedule, { passive: true });
-  addEventListener("resize", scheduleMeasure);
-  addEventListener("pageshow", schedule);
-  document.addEventListener("focusin", schedule);
-  document.addEventListener("focusout", schedule);
-  new ResizeObserver(schedule).observe(stage);
-  void document.fonts.ready.then(scheduleMeasure);
-  draw();
+
+  if (reduced.matches || location.hash) {
+    finish();
+    return;
+  }
+
+  setOpening(true);
+  const artwork = new Image();
+  const assets = [document.fonts.ready];
+  const images = [img];
+  if (media?.dataset.gifSrc) {
+    artwork.src = media.dataset.gifSrc;
+    images.push(artwork);
+  }
+  const deadline = new Promise<void>((resolve) => {
+    loadingDeadline = window.setTimeout(resolve, 2400);
+  });
+  void Promise.race([
+    Promise.allSettled([
+      ...assets,
+      ...images.map((image) => Promise.resolve().then(() => image?.decode?.())),
+    ]),
+    deadline,
+  ]).then(() => {
+    clearTimeout(loadingDeadline);
+    if (!complete) {
+      gifReady = artwork.complete && artwork.naturalWidth > 0;
+      frame = requestAnimationFrame(draw);
+    }
+  });
 }

@@ -2,7 +2,7 @@
 
 **Goal** — Ship the approved poster homepage and carry its visual language through public readers, discovery and private progress. Implement shared behavior once.
 
-**Architecture** — Static Astro pages render usable HTML. Homepage scroll assembly enhances named DOM elements. Existing Notes exports, verified trace packages and the owner-only Worker keep their current responsibilities.
+**Architecture** — Static Astro pages render usable HTML. Homepage automatic assembly enhances named DOM elements. Existing Notes exports, verified trace packages and the owner-only Worker keep their current responsibilities.
 
 **Execution** — Use Superpowers subagent-driven development for scoped implementation and independent review. The main agent owns Git and remote writes. Read the [design spec](../specs/2026-11-28-portfolio-redesign.md) and its checked-in visual references before starting. PR #31 at `df0ae61` is an earlier implementation baseline. Its neural-layer cover and homepage CTA need replacement.
 
@@ -27,12 +27,12 @@ For each milestone, add the named behavioral checks first and observe the failur
 - [x] Build the rail from one semantic list with presentation-only copies for the seamless loop. Pause at the current offset on hover or focus; test exit/resume, touch access, long names and zero/one/many projects. Verify no duplicate tab stops. Check arrow size against the reference at desktop and mobile.
 - [x] Verify the final poster as static HTML with JS disabled. Confirm the résumé link and every real project route. Measure image transfer and LCP before adding animation.
 
-### 3. One scroll timeline, shared type and cursor effects
+### 3. One automatic timeline, shared type and cursor effects
 
-- [x] Add a homepage-only `src/client/home/assembly.ts` initializer. Supply DOM targets, stable full labels and progress intervals from one homepage timeline. Expose a pure progress-to-character-count calculation to mirrored tests. Advance all targets with one scroll/resize scheduler.
+- [x] Add a homepage-only `src/client/home/assembly.ts` initializer. Supply DOM targets, stable full labels and progress intervals from one homepage timeline. Expose a pure progress-to-character-count calculation to mirrored tests. Wait for fonts and artwork with a deadline, expose a blank first frame and advance all targets with one 8.5-second frame scheduler.
 - [x] Render the same character-reveal effect for every named label. Measure the caret from actual text layout after wrapping. Keep a stable accessible name and decorative cursor; preserve anchor behavior throughout. Surface the completed DOM on missing visual API support.
-- [x] Animate placement of one image element. Derive its handles, angle and cursor from the same transform. Pause GIF independently. Start carousel movement only after its authored rows are complete; replay resets it to its initial placement.
-- [x] In browser tests sample intermediate scroll positions and assert partial text plus visible agent at the top links, cover, project entries, CTA and bottom links. Assert the settled layout, reverse, skip, replay, keyboard focus midway, resize and reduced-motion toggles. Verify the GIF changes frame while scroll is stationary and stays still when paused. Capture intermediate and final screenshots.
+- [x] Animate placement of one image element. Derive its handles, angle and cursor from the same transform. Start the GIF after placement and carousel movement after the full sequence. Keep a still ready for missing art and reduced motion.
+- [x] Pin intermediate frame times in Chromium to verify the shared cursor and typing effects. Verify the loading message, automatic completion without scrolling, natural mobile scroll, static fallbacks and keyboard skip through the normal entry point.
 
 ### 4. Editorial, archive and search pages
 
@@ -69,7 +69,7 @@ For each milestone, add the named behavioral checks first and observe the failur
 |---|---|
 | Two navigation copies drift or a wrapped name loses its cursor | 1, 3 |
 | Rail advances while text is assembling, stops at the wrap, or traps keyboard focus | 2, 3 |
-| Browser restores a midway scroll offset or reduced motion changes during playback | 3 |
+| Asset loading fails, the script arrives late, or reduced motion changes during playback | 3 |
 | A redesigned archive page loses a fragment or shows a stale solver-line mapping | 4, 6 |
 | Owner-only controls leak into public markup or an expired session looks saved | 7, 8 |
 
