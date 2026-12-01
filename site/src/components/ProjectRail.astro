@@ -40,11 +40,6 @@ const { projects } = Astro.props;
   ) : (
     <p>No projects published yet.</p>
   )}
-  {projects.length > 1 && (
-    <button type="button" aria-pressed="false">
-      Pause project list
-    </button>
-  )}
 </nav>
 <style>
   .rail {
@@ -64,8 +59,7 @@ const { projects } = Astro.props;
     padding: 0;
     list-style: none;
   }
-  .copy,
-  button {
+  .copy {
     display: none;
   }
   @media (min-width: 841px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -85,22 +79,10 @@ const { projects } = Astro.props;
       inset: 100% 0 auto;
       display: block;
     }
-    .rail:is([data-assembling], [data-loop-ready]) button {
-      display: inline-flex;
-      min-height: var(--target);
-      align-items: center;
-      border: 0;
-      background: transparent;
-      font: 400 0.75rem var(--mono);
-      color: var(--muted);
-    }
-    .rail[data-assembling]:not([data-loop-ready]) button {
-      visibility: hidden;
-    }
-    .rail:is(:hover, :focus-within, [data-paused]) .track {
+    .rail:is(:hover, :focus-within) .track {
       animation-play-state: paused !important;
     }
-    .rail:focus-within ul:first-child {
+    .rail[data-loop-ready]:focus-within ul:first-child {
       translate: 0 var(--focus-offset, 0px);
       position: relative;
       z-index: 1;
@@ -117,23 +99,21 @@ const { projects } = Astro.props;
   document
     .querySelectorAll<HTMLElement>("[data-project-rail]")
     .forEach((rail) => {
-      const toggle = rail.querySelector("button");
-      toggle?.addEventListener("click", () => {
-        const paused = rail.toggleAttribute("data-paused");
-        toggle.setAttribute("aria-pressed", String(paused));
-      });
       rail.addEventListener("focusin", (event) => {
         rail.style.removeProperty("--focus-offset");
         const row =
           event.target instanceof Element && event.target.closest("li");
         const view = rail.querySelector(".window");
         if (!row || !view || getComputedStyle(view).overflow !== "clip") return;
-        const bounds = view.getBoundingClientRect();
-        const item = row.getBoundingClientRect();
-        const offset =
-          Math.max(bounds.top - item.top, 0) +
-          Math.min(bounds.bottom - item.bottom, 0);
-        rail.style.setProperty("--focus-offset", `${offset}px`);
+        requestAnimationFrame(() => {
+          if (!row.contains(document.activeElement)) return;
+          const bounds = view.getBoundingClientRect();
+          const item = row.getBoundingClientRect();
+          const offset =
+            Math.max(bounds.top - item.top, 0) +
+            Math.min(bounds.bottom - item.bottom, 0);
+          rail.style.setProperty("--focus-offset", `${offset}px`);
+        });
       });
     });
 </script>

@@ -45,6 +45,7 @@ if (featured) rail.push(featured);
               <span
                 class="diagonal-arrow"
                 data-assembly="cover-arrow"
+                data-assembly-icon="cover"
                 aria-hidden="true"
               ></span>
             </strong>
@@ -69,7 +70,9 @@ if (featured) rail.push(featured);
           <span class="portfolio-link-label" data-assembly="cta">
             More about me
           </span>
-          <span aria-hidden="true">↗</span>
+          <span data-assembly-icon="resume" aria-hidden="true">
+            ↗
+          </span>
         </a>
       </div>
       <ProjectRail projects={rail} />

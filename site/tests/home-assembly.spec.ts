@@ -20,12 +20,15 @@ test("the opening screen masks the page and scroll hands off to the swarm", asyn
   );
   await page.keyboard.press("Tab");
   await expect(
-    page.getByRole("button", { name: "Skip assembly" }),
+    page.getByRole("link", { name: "Skip to content" }),
   ).toBeFocused();
   await page.mouse.wheel(0, 80);
   await expect(opening).toBeHidden();
   await expect(page.locator(".assembly-agent:visible").first()).toBeVisible();
-  await expect(page.locator("header summary")).toBeHidden();
+  await expect(page.locator("[data-assembly-icon=menu]")).toHaveCSS(
+    "opacity",
+    "0",
+  );
   await expect(page.locator("header")).toHaveCSS(
     "border-bottom-color",
     "rgba(0, 0, 0, 0)",
@@ -37,8 +40,9 @@ test("the opening screen masks the page and scroll hands off to the swarm", asyn
     page.getByRole("heading", { name: "Find me online" }),
   ).toBeVisible();
   await expect(page.locator("body")).toHaveCSS("--footer-guide", "1");
-  await page.getByRole("button", { name: "Replay assembly" }).click();
+  await page.evaluate(() => scrollTo(0, 0));
   await expect(opening).toBeVisible();
+  await page.getByRole("link", { name: "Skip to content" }).focus();
   await page.keyboard.press("Enter");
   await expect(opening).toBeHidden();
   await expect(page.locator("header")).toBeVisible();
@@ -88,8 +92,6 @@ test("a scroll scrubs real labels, reverses and respects focus and motion prefer
 }) => {
   await page.setViewportSize({ width: 1374, height: 916 });
   await page.goto("/");
-  const skip = page.getByRole("button", { name: "Skip assembly" });
-  await expect(skip).toBeVisible();
   await expect(page.locator("body")).toHaveAttribute("data-pinned", "");
   const sample = async (p: number) => {
     await page.evaluate(
@@ -105,11 +107,11 @@ test("a scroll scrubs real labels, reverses and respects focus and motion prefer
     );
   };
   for (const [selector, p] of [
-    ["header [data-assembly-label]", 0.023],
+    ["header [data-assembly-label]", 0.031],
     ["[data-assembly=cover-title]", 0.58],
-    ["[data-assembly=project-summary]", 0.54],
+    ["[data-assembly=project-summary]", 0.55],
     ["[data-assembly=cta]", 0.73],
-    ["footer [data-assembly-label]", 0.87],
+    ["footer [data-assembly-label]", 0.862],
   ] as const) {
     await sample(p);
     const labels = page.locator(selector);
@@ -134,7 +136,7 @@ test("a scroll scrubs real labels, reverses and respects focus and motion prefer
   await expect(
     page.locator(".assembly-agent:visible").filter({ hasText: "Index · type" }),
   ).toBeInViewport();
-  await sample(0.97);
+  await sample(0.958);
   const footerAgent = page
     .locator(".assembly-agent:visible")
     .filter({ hasText: "Nav · type" });
@@ -144,15 +146,10 @@ test("a scroll scrubs real labels, reverses and respects focus and motion prefer
     .getByRole("link", { name: "Buy Me a Coffee", exact: true })
     .locator("[data-assembly-label]")
     .evaluate((label) => {
-      const typed = label.firstChild as Text;
-      const offset = [...new Intl.Segmenter().segment(typed.data)].at(
-        -1,
-      )!.index;
-      const range = document.createRange();
-      range.setStart(typed, offset);
-      range.setEnd(typed, typed.length);
-      const { right, bottom } = range.getBoundingClientRect();
-      return { x: right, y: bottom };
+      const { left, top, height } = label
+        .querySelector("[data-cipher]")!
+        .getBoundingClientRect();
+      return { x: left, y: top + height * 0.84 };
     });
   const tip = (await footerAgent.boundingBox())!;
   expect(caret.x).toBeGreaterThan(1374 - 82);
@@ -168,12 +165,12 @@ test("a scroll scrubs real labels, reverses and respects focus and motion prefer
   );
   await page.locator("#resume").focus();
   await expect(page.locator("#resume [data-untyped]")).toHaveText("");
-  await skip.click();
+  await sample(1);
   await expect(page.locator("[data-project-rail]")).toHaveAttribute(
     "data-loop-ready",
     "",
   );
-  await page.getByRole("button", { name: "Replay assembly" }).click();
+  await page.evaluate(() => scrollTo(0, 0));
   await expect(page.locator("[data-project-rail]")).not.toHaveAttribute(
     "data-loop-ready",
     "",
@@ -196,8 +193,6 @@ test("artwork preloads during the opening and plays only after placement", async
   await page.goto("/");
   const artwork = page.locator("[data-cover-media] img");
   const stage = page.locator(".assembly-stage");
-  const jump = page.locator("[data-jump]");
-  await expect(jump).toBeVisible();
   await expect.poll(() => transfers.length).toBe(1);
   await page.evaluate(() =>
     scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * 0.38),
@@ -205,34 +200,20 @@ test("artwork preloads during the opening and plays only after placement", async
   await expect(page.locator("[data-placing] .assembly-handle")).toHaveCount(4);
   await stage.screenshot({ path: info.outputPath("intermediate.png") });
   await expect(artwork).toHaveAttribute("src", /[.]webp$/);
-  await jump.click();
-  await expect(artwork).toHaveAttribute("src", /\.gif$/);
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(artwork).toHaveAttribute("src", /[.]gif$/);
   await artwork.evaluate((image: HTMLImageElement) => image.decode());
   const frame = await artwork.screenshot();
   await expect
     .poll(async () => (await artwork.screenshot()).equals(frame))
     .toBe(false);
-  await page.getByRole("button", { name: "Pause artwork" }).click();
-  await expect(artwork).toHaveAttribute("src", /\.webp$/);
-  const still = await artwork.screenshot();
-  await page.waitForTimeout(300);
-  expect((await artwork.screenshot()).equals(still)).toBe(true);
   await stage.screenshot({ path: info.outputPath("complete.png") });
-  await jump.click();
-  await expect(jump).toHaveText("Skip assembly");
-  await jump.click();
-  await expect(artwork).toHaveAttribute("src", /\.webp$/);
-  await page.getByRole("button", { name: "Play artwork" }).click();
-  await expect(artwork).toHaveAttribute("src", /\.gif$/);
-  await page.reload();
-  await expect(jump).toHaveText("Replay assembly");
-  await page.setViewportSize({ width: 320, height: 780 });
-  await expect(page.locator("body")).not.toHaveAttribute("data-pinned", "");
-  await jump.click();
-  await expect(jump).toHaveText("Skip assembly");
-  await jump.click();
-  await expect(jump).toHaveText("Replay assembly");
-  await expect(artwork).toHaveAttribute("src", /\.gif$/);
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(artwork).toHaveAttribute("src", /[.]webp$/);
+  await expect(page.getByText("Scroll to build the website")).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(artwork).toHaveAttribute("src", /[.]webp$/);
+  await expect(page.getByText("Scroll to build the website")).toBeHidden();
 });
 
 test("missing visual APIs leave the full poster and links available", async ({
@@ -242,7 +223,6 @@ test("missing visual APIs leave the full poster and links available", async ({
     Object.defineProperty(Intl, "Segmenter", { value: undefined }),
   );
   await page.goto("/");
-  await expect(page.locator("[data-jump]")).toBeHidden();
   await expect(page.getByText("Scroll to build the website")).toBeHidden();
   await expect(page.locator("[data-untyped]")).toHaveCount(0);
   await expect(page.locator("#nameplate")).toHaveText(/Angad\s+Sandhu/);
@@ -255,9 +235,7 @@ test("320px natural scroll draws the masthead and lower labels in view", async (
 }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto("/");
-  const jump = page.locator("[data-jump]");
   await expect(page.getByText("Scroll to build the website")).toBeInViewport();
-  await expect(jump).toHaveText("Skip assembly");
   await expect(page.locator("body")).not.toHaveAttribute("data-pinned", "");
   const masthead = page.locator(
     "header [data-assembly-label], #nameplate [data-assembly]",
@@ -276,10 +254,11 @@ test("320px natural scroll draws the masthead and lower labels in view", async (
   expect(cover).not.toBeNull();
   expect(await media.boundingBox()).not.toEqual(cover);
   await expect(media).toHaveCSS("opacity", "0");
-  await page.evaluate(() => scrollTo(0, 36));
+  await page.evaluate(() => scrollTo(0, 23));
   await expect(page.getByText("Scroll to build the website")).toBeHidden();
   const firstName = page.locator("[data-assembly=first-name]");
-  await expect(firstName).toHaveAttribute("data-typed", "4");
+  await expect(firstName).toHaveAttribute("data-typed", /[1-4]/);
+  await page.evaluate(() => scrollTo(0, 36));
   await expect(media).not.toHaveCSS("opacity", "0");
   await expect(media).not.toHaveCSS("opacity", "1");
 
@@ -307,11 +286,38 @@ test("320px natural scroll draws the masthead and lower labels in view", async (
     return false;
   });
   expect(sawPartial).toBe(true);
-  expect(await mastheadIsSet()).toBe(true);
-  await jump.click();
-  await expect(jump).toHaveText("Replay assembly");
-  await jump.click();
-  await expect(jump).toHaveText("Skip assembly");
+
+  const sawSocialPlacement = await page.evaluate(async () => {
+    const icon = document.querySelector<SVGElement>(
+      "[data-assembly-icon=social]",
+    )!;
+    const firstVisible =
+      icon.getBoundingClientRect().top + scrollY - innerHeight;
+    const limit = document.documentElement.scrollHeight - innerHeight;
+    for (let y = Math.max(0, Math.ceil(firstVisible)); y < limit; y += 3) {
+      scrollTo(0, y);
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+      const cursor = document.querySelector(
+        '[data-agent="Icons"]:not([hidden])',
+      );
+      const style = getComputedStyle(icon);
+      if (
+        cursor &&
+        style.opacity === "1" &&
+        style.translate !== "none" &&
+        icon.getBoundingClientRect().top < innerHeight
+      )
+        return true;
+    }
+    return false;
+  });
+  expect(sawSocialPlacement).toBe(true);
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(mastheadIsSet).toBe(true);
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(page.getByText("Scroll to build the website")).toBeVisible();
   expect(await mastheadIsSet()).toBe(false);
 });
 
@@ -323,10 +329,7 @@ test("a tall narrow viewport renders the complete poster without a scroll range"
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(
     1800,
   );
-  await expect(page.locator("[data-jump]")).toBeHidden();
-  await expect(
-    page.getByRole("button", { name: "Pause artwork" }),
-  ).toBeVisible();
+  await expect(page.getByText("Scroll to build the website")).toBeHidden();
   const labels = page.locator("[data-length]");
   expect(await labels.count()).toBeGreaterThan(10);
   expect(

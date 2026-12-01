@@ -76,7 +76,12 @@ const canonical = Astro.site
             {profile.links.map(({ href, label, icon }) => (
               <li>
                 <a class="portfolio-link" href={href} aria-label={label}>
-                  <svg class="social-icon" aria-hidden="true" focusable="false">
+                  <svg
+                    class="social-icon"
+                    data-assembly-icon="social"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
                     <use href={`${socialSprite}#${icon}`} />
                   </svg>
                   <span
@@ -200,9 +205,5 @@ const canonical = Astro.site
     inline-size: 1rem;
     block-size: 1rem;
     fill: currentColor;
-  }
-
-  footer a:has([data-typed="0"]) .social-icon {
-    opacity: 0;
   }
 </style>

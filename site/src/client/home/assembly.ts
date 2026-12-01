@@ -1,3 +1,4 @@
+import { assemblyAgent, clamp, placeAssemblyIcons } from "./assembly-agent";
 import { characterCount, prepareLabel } from "./text-assembly";
 
 export function intervals(lengths: number[], start: number, end: number) {
@@ -10,41 +11,18 @@ export function intervals(lengths: number[], start: number, end: number) {
   });
 }
 
-const clamp = (value: number) => Math.max(0, Math.min(1, value));
-function agent(name: string) {
-  const cursor = document.createElement("div");
-  const label = document.createElement("span");
-  label.textContent = name;
-  cursor.append(label);
-  cursor.className = "assembly-agent";
-  cursor.setAttribute("aria-hidden", "true");
-  cursor.hidden = true;
-  document.body.append(cursor);
-  return cursor;
-}
-
 export function initializeAssembly() {
   const body = document.body;
   const stage = document.querySelector<HTMLElement>(".assembly-stage");
-  const controls = document.querySelector<HTMLElement>(".assembly-controls");
   const rail = document.querySelector<HTMLElement>("[data-project-rail]");
   const media = document.querySelector<HTMLElement>("[data-cover-media]");
   const img = media?.querySelector("img");
-  const jump = controls?.querySelector<HTMLButtonElement>("[data-jump]");
-  const art = controls?.querySelector<HTMLButtonElement>("[data-art]");
-  const meter = controls?.querySelector("progress");
-  const status = controls?.querySelector<HTMLElement>("[data-assembly-status]");
   const intro = stage?.querySelector(".assembly-intro");
   const missedOpening =
     intro && getComputedStyle(intro).visibility === "hidden";
   body.setAttribute("data-assembly-ready", "");
   if (
     !stage ||
-    !controls ||
-    !jump ||
-    !art ||
-    !meter ||
-    !status ||
     missedOpening ||
     !globalThis.Intl?.Segmenter ||
     !globalThis.ResizeObserver ||
@@ -52,8 +30,14 @@ export function initializeAssembly() {
     !document.createRange().getBoundingClientRect
   )
     return;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const reduced = matchMedia(
+    "(prefers-reduced-motion: reduce), (forced-colors: active)",
+  );
   const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+  const layer = document.createElement("div");
+  layer.className = "assembly-layer";
+  layer.setAttribute("aria-hidden", "true");
+  body.append(layer);
   const groups = [
     [".brand [data-assembly-label]", 0, 0.045, "Layout"],
     ["header nav [data-assembly-label]", 0.035, 0.2, "Nav"],
@@ -84,22 +68,25 @@ export function initializeAssembly() {
         start,
         end,
       ),
-      cursor: agent(name + " · type"),
+      cursor: assemblyAgent(layer, name, "type"),
     };
   });
   const viewport = rail?.querySelector<HTMLElement>(".window");
-  const imageCursor = agent("Image · drag");
-  const guideCursor = agent("Layout · align");
+  const imageCursor = assemblyAgent(layer, "Image", "drag");
+  const guideCursor = assemblyAgent(layer, "Layout", "align");
+  const rowCursor = assemblyAgent(layer, "Row rule", "draw");
+  const placeIcons = placeAssemblyIcons(layer);
+  const guardrails = document.createElement("div");
+  guardrails.className = "assembly-guardrails";
+  guardrails.setAttribute("aria-hidden", "true");
+  layer.append(guardrails);
+  const hero = stage.querySelector("#hero");
+  const skip = stage.querySelector(".skip-link");
   const header = stage.querySelector("header");
   const footer = stage.querySelector("footer");
+  const firstSocialIcon = footer?.querySelector("[data-assembly-icon=social]");
   const introCovered = stage.querySelectorAll<HTMLElement>(
-    ":scope > :is(.skip-link, header, main, footer)",
-  );
-  const arrow = document.querySelector<HTMLElement>(
-    "[data-assembly=cover-arrow]",
-  );
-  const ctaArrow = document.querySelector<HTMLElement>(
-    "#resume > span:last-child",
+    ":scope > :is(header, main, footer)",
   );
   const handles = [0, 1, 2, 3].map((i) => {
     const handle = document.createElement("i");
@@ -112,21 +99,13 @@ export function initializeAssembly() {
   });
   const still = img?.getAttribute("src");
   let warmCover: HTMLImageElement | undefined;
-  let paused = false,
-    skipped = false,
-    frame = 0;
-  function position(cursor: HTMLElement, x: number, y: number) {
-    cursor.hidden = false;
-    cursor.style.transform = `translate(${x}px,${y}px)`;
-    const badge = cursor.firstElementChild!.getBoundingClientRect();
-    cursor.toggleAttribute("data-badge-left", x + 6 + badge.width > innerWidth);
-  }
+  let skipped = false;
+  let frame = 0;
   function draw() {
     frame = 0;
-    if (!stage || !controls || !jump || !art || !meter || !status) return;
-    const animate = !reduced.matches;
+    if (!stage) return;
+    const animate = !reduced.matches && !skipped;
     const canPin = animate && innerWidth > 840;
-    controls.hidden = !animate;
     rail?.toggleAttribute("data-assembling", canPin);
     const pin = canPin && stage.scrollHeight <= innerHeight + 1;
     body.toggleAttribute("data-pinned", pin);
@@ -153,67 +132,113 @@ export function initializeAssembly() {
     }
     const focused = document.activeElement;
     const writingRows = pin && p >= 0.4 && p < 0.9;
-    const visibleHeight =
-      innerHeight - (innerWidth <= 840 ? controls.offsetHeight : 0);
+    const visibleHeight = innerHeight;
 
-    function flowCount(
-      element: HTMLElement,
-      length: number,
-      a: number,
-      b: number,
-    ) {
-      if (p === 1) return length;
+    function flowPhase(element: Element, a: number, b: number, entryInset = 0) {
+      if (p === 1) return 1;
       const top = element.getBoundingClientRect().top + y;
-      if (top < innerHeight || element.closest("header, #nameplate"))
-        return characterCount(length, scrollPhase, a, b);
-      const start = top - visibleHeight;
+      if (top < visibleHeight || element.closest("header, #nameplate"))
+        return clamp((scrollPhase - a) / (b - a));
+      const start = top - visibleHeight + entryInset;
       const end = Math.min(
         distance,
         start + Math.min(128, visibleHeight * 0.2),
       );
-      return end > start ? characterCount(length, y, start, end) : 0;
+      return end > start ? clamp((y - start) / (end - start)) : 0;
     }
+
     rail?.toggleAttribute("data-writing-rows", writingRows);
     if (viewport && (!writingRows || p <= 0.4)) viewport.scrollTop = 0;
+    rowCursor.clear();
     for (const { labels, windows, cursor } of scripts) {
-      cursor.hidden = true;
+      cursor.clear();
       labels.forEach(({ element, length, reveal }, index) => {
         const [a, b] = windows[index]!;
-        const n =
+        const q =
           focused?.matches("a,summary,button") && focused.contains(element)
-            ? length
+            ? 1
             : pin
-              ? characterCount(length, p, a, b)
-              : flowCount(element, length, a, b);
-        const caret = reveal(n);
-        if (element.dataset.assembly === "project-summary")
-          element
-            .closest("li")
-            ?.style.setProperty("--row-guide", String(length ? n / length : 1));
-        if (n > 0 && n < length && element.getClientRects().length) {
-          if (
-            viewport &&
-            writingRows &&
-            viewport.contains(element) &&
-            !viewport.contains(focused)
-          ) {
-            const line = caret.getBoundingClientRect();
-            const bottom = viewport.getBoundingClientRect().bottom;
-            viewport.scrollTop = Math.max(
-              0,
-              viewport.scrollTop + line.bottom - bottom + 3,
-            );
-          }
-          const r = caret.getBoundingClientRect();
-          const clip = element.closest(".window")?.getBoundingClientRect();
-          const inView = pin || (r.top >= 0 && r.bottom <= visibleHeight);
-          if (
-            inView &&
-            (!clip || (r.bottom <= clip.bottom + 1 && r.top >= clip.top - 1))
-          )
-            position(cursor, r.right, r.bottom);
+              ? clamp((p - a) / (b - a))
+              : flowPhase(element, a, b);
+        const row =
+          element.dataset.assembly === "project-summary"
+            ? element.closest("li")
+            : null;
+        const typing = clamp((q - 0.27) / (row ? 0.48 : 0.56));
+        const n = characterCount(length, typing, 0, 1);
+        const { caret, probe } = reveal(n, typing > 0 && typing < 1);
+        const rule = clamp((q - 0.74) / 0.23);
+        row?.style.setProperty("--row-guide", String(rule));
+        if (q <= 0 || q >= 1 || !element.getClientRects().length) return;
+        if (
+          viewport &&
+          writingRows &&
+          viewport.contains(element) &&
+          !viewport.contains(focused)
+        ) {
+          const line = (
+            probe ?? (n > 0 ? caret : element)
+          ).getBoundingClientRect();
+          const bottom = viewport.getBoundingClientRect().bottom;
+          viewport.scrollTop = Math.max(
+            0,
+            viewport.scrollTop + line.bottom - bottom + 3,
+          );
         }
+        if (row && q > 0.7) {
+          const clip = viewport?.getBoundingClientRect();
+          let line = row.getBoundingClientRect();
+          if (clip && viewport && writingRows && !viewport.contains(focused)) {
+            viewport.scrollTop += Math.max(0, line.bottom - clip.bottom + 3);
+            line = row.getBoundingClientRect();
+          }
+          if (
+            !clip ||
+            (line.bottom >= clip.top && line.bottom <= clip.bottom + 1)
+          )
+            rowCursor.move(
+              line.left + line.width * rule,
+              line.bottom - 1,
+              clamp((q - 0.7) / 0.3),
+            );
+        }
+        const bounds = element.getBoundingClientRect();
+        const r = (probe ?? (n > 0 ? caret : element)).getBoundingClientRect();
+        const clip = element.closest(".window")?.getBoundingClientRect();
+        if (clip && (r.bottom > clip.bottom + 1 || r.top < clip.top - 1))
+          return;
+        const box = clamp((q - 0.11) / 0.11);
+        if (box > 0 && q < 0.86) cursor.frame(bounds, box);
+        const returning = clamp((q - 0.22) / 0.05);
+        const lineTip =
+          r.top + r.height * (element.closest("#nameplate") ? 0.68 : 0.84);
+        const x =
+          q < 0.27
+            ? bounds.left + bounds.width * box * (1 - returning)
+            : probe || n === 0
+              ? r.left
+              : r.right;
+        const tip =
+          q < 0.27 ? bounds.top + (lineTip - bounds.top) * returning : lineTip;
+        cursor.move(x, tip, q);
       });
+    }
+
+    guardrails.hidden = !drawing || opening || scrollPhase >= 0.93;
+    if (!guardrails.hidden && hero) {
+      const bounds = hero.getBoundingClientRect();
+      guardrails.style.setProperty(
+        "--axis",
+        `${bounds.left + bounds.width / 2}px`,
+      );
+      guardrails.style.setProperty("--cross", `${Math.max(0, bounds.top)}px`);
+      guardrails.style.setProperty(
+        "--alignment",
+        String(clamp(scrollPhase / 0.17)),
+      );
+      guardrails.style.opacity = String(
+        clamp(scrollPhase * 14) * clamp((0.93 - scrollPhase) * 12),
+      );
     }
     const guide = clamp(scrollPhase / 0.14);
     const guideInView = (target: HTMLElement | null | undefined) =>
@@ -232,37 +257,47 @@ export function initializeAssembly() {
     body.style.setProperty("--footer-guide", String(footerGuide));
     body.toggleAttribute("data-building", guide < 1);
     body.style.setProperty("--guide", String(guide));
-    guideCursor.hidden = true;
-    if (header && guide > 0 && guide < 1)
-      position(
-        guideCursor,
+    guideCursor.clear();
+    if (header && scrollPhase > 0 && scrollPhase < 0.16)
+      guideCursor.move(
         header.clientWidth * guide,
         header.getBoundingClientRect().bottom,
+        scrollPhase / 0.16,
       );
-    if (rail && railGuide > 0 && railGuide < 1) {
+    if (
+      rail &&
+      railGuide > 0 &&
+      (railGuide < 1 || scrollPhase < 0.47) &&
+      scrollPhase > 0.36
+    ) {
       const bounds = rail.getBoundingClientRect();
       if (innerWidth > 840)
-        position(
-          guideCursor,
+        guideCursor.move(
           bounds.left,
           bounds.top + bounds.height * railGuide,
+          pin ? clamp((scrollPhase - 0.36) / 0.11) : railGuide,
         );
       else
-        position(
-          guideCursor,
+        guideCursor.move(
           bounds.left + bounds.width * railGuide,
           bounds.top,
+          pin ? clamp((scrollPhase - 0.36) / 0.11) : railGuide,
         );
     }
-    if (footer && footerGuide > 0 && footerGuide < 1) {
+    if (
+      footer &&
+      footerGuide > 0 &&
+      (footerGuide < 1 || scrollPhase < 0.87) &&
+      scrollPhase > 0.76
+    ) {
       const bounds = footer.getBoundingClientRect();
-      position(
-        guideCursor,
+      guideCursor.move(
         bounds.left + bounds.width * footerGuide,
         bounds.top,
+        pin ? clamp((scrollPhase - 0.76) / 0.11) : footerGuide,
       );
     }
-    imageCursor.hidden = true;
+    imageCursor.clear();
     if (media && img && still) {
       const placement = clamp((scrollPhase - 0.17) / 0.38);
       const move = clamp((scrollPhase - 0.22) / 0.27);
@@ -274,57 +309,44 @@ export function initializeAssembly() {
           : `translate(${(1 - ease) * 29}%,${(1 - ease) * 14}%) rotate(${-7 * (1 - ease)}deg) scale(${scale})`;
       media.style.opacity = String(clamp(placement * 5));
       media.toggleAttribute("data-placing", placement > 0 && placement < 1);
-      if (placement > 0 && placement < 1) {
+      if (scrollPhase > 0.16 && scrollPhase < 0.58) {
         const r = handles[3]!.getBoundingClientRect();
-        position(imageCursor, r.x + r.width / 2, r.y + r.height / 2);
+        imageCursor.move(
+          r.x + r.width / 2,
+          r.y + r.height / 2,
+          (scrollPhase - 0.16) / 0.42,
+        );
       }
-      const src =
-        animate && placement === 1 && !paused ? media.dataset.gifSrc : still;
+      const src = animate && placement === 1 ? media.dataset.gifSrc : still;
       if (src && img.getAttribute("src") !== src) img.src = src;
     }
-    if (arrow)
-      arrow.style.opacity = String(
-        focused?.matches(".cover") ? 1 : clamp((scrollPhase - 0.635) / 0.025),
+    const socialPhase =
+      !pin && firstSocialIcon
+        ? 0.84 +
+          flowPhase(
+            firstSocialIcon,
+            0.84,
+            0.995,
+            firstSocialIcon.getBoundingClientRect().height / 2,
+          ) *
+            0.155
+        : scrollPhase;
+    placeIcons(scrollPhase, socialPhase, focused);
+    if (rail) {
+      // Focusing a clipped row can nudge the outer scroll slightly upward.
+      const loopStart = rail.hasAttribute("data-loop-ready") ? 0.91 : 0.99;
+      rail.toggleAttribute(
+        "data-loop-ready",
+        !reduced.matches && (pin || skipped) && p >= loopStart,
       );
-    if (ctaArrow)
-      ctaArrow.style.opacity = String(
-        focused?.id === "resume" ? 1 : clamp((scrollPhase - 0.75) / 0.02),
-      );
-    rail?.toggleAttribute("data-loop-ready", pin && p >= 0.9);
-    meter.value = p;
-    jump.hidden = distance <= 0;
-    jump.textContent = p >= 0.999 ? "Replay assembly" : "Skip assembly";
-    art.textContent = paused ? "Play artwork" : "Pause artwork";
-    status.textContent =
-      p >= 0.999
-        ? "Assembly complete"
-        : p < 0.02
-          ? "Scroll to assemble ↓"
-          : !pin
-            ? "Setting type"
-            : p < 0.4
-              ? "Setting type and guides"
-              : p < 0.55
-                ? "Placing the cover"
-                : "Composing the project index";
+    }
   }
+
   function schedule() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
-  jump.addEventListener("click", () => {
-    skipped = meter.value < 0.999;
-    scrollTo({
-      top:
-        skipped && body.hasAttribute("data-pinned")
-          ? document.documentElement.scrollHeight
-          : 0,
-      behavior: "instant",
-    });
-    draw();
-  });
-  art.hidden = !img;
-  art.addEventListener("click", () => {
-    paused = !paused;
+  skip?.addEventListener("click", () => {
+    skipped = true;
     draw();
   });
   reduced.addEventListener("change", schedule);

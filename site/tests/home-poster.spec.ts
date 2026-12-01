@@ -40,7 +40,7 @@ test("a completed rail pauses in place and keeps its focused row in view", async
   await page.setViewportSize({ width: 1374, height: 916 });
   await page.goto("/");
   const rail = page.locator("[data-project-rail]");
-  await page.getByRole("button", { name: "Skip assembly" }).click();
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   const track = rail.locator(".track");
   const position = () => track.evaluate((el) => getComputedStyle(el).transform);
   await expect.poll(position).not.toBe("none");
@@ -63,21 +63,17 @@ test("a completed rail pauses in place and keeps its focused row in view", async
   const link = rail.getByRole("listitem").first().getByRole("link");
   await link.focus();
   await expect(track).toHaveCSS("animation-play-state", "paused");
-  const visible = await link.evaluate((el) => {
-    const row = el.getBoundingClientRect(),
-      clip = el.closest(".window")!.getBoundingClientRect();
-    return row.top >= clip.top - 1 && row.bottom <= clip.bottom + 1;
-  });
-  expect(visible).toBe(true);
+  await expect
+    .poll(() =>
+      link.evaluate((el) => {
+        const row = el.getBoundingClientRect(),
+          clip = el.closest(".window")!.getBoundingClientRect();
+        return row.top >= clip.top - 1 && row.bottom <= clip.bottom + 1;
+      }),
+    )
+    .toBe(true);
   await expect(rail.locator(".copy a:not([tabindex='-1'])")).toHaveCount(0);
-  const pause = rail.getByRole("button", { name: "Pause project list" });
-  await pause.click();
   await page.locator("#resume").focus();
-  await page.mouse.move(0, 0);
-  await expect(track).toHaveCSS("animation-play-state", "paused");
-  await pause.click();
-  await page.locator("#resume").focus();
-  await page.mouse.move(0, 0);
   await expect(track).toHaveCSS("animation-play-state", "running");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(track).toHaveCSS("animation-name", "none");
@@ -89,7 +85,8 @@ test("mobile tab order follows the cover, profile and projects", async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 840 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Skip assembly" }).click();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
   await page.locator("#main").focus();
   for (const selector of [".cover", "#resume", "#portfolio a"]) {
     await page.keyboard.press("Tab");
