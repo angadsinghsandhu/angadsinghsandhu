@@ -7,6 +7,7 @@ import { profile } from "../src/content/editorial";
 for (const width of [320, 1280]) {
   test(`primary navigation is usable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     const navigation = page.getByRole("navigation", {
       name: "Portfolio",
@@ -36,6 +37,7 @@ for (const width of [320, 1280]) {
 test("the home monogram is included in its accessible name", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await expect(
     page.getByRole("banner").getByRole("link", {
@@ -217,6 +219,7 @@ test("first-release indexes have no broken local links", async ({
   page,
   request,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const indexes = [
     "/",
     "/projects/",
@@ -421,6 +424,7 @@ test("the fixture release fetches and plays media only on request", async ({
 test("home features a published project alongside the personal introduction", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const feature = page.getByRole("region", { name: "Featured project" });
   await expect(

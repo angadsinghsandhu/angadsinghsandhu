@@ -1,4 +1,88 @@
 import { expect, test } from "@playwright/test";
+
+test("the opening screen masks the page and scroll hands off to the swarm", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1374, height: 916 });
+  await page.goto("/");
+  const opening = page.getByText("Scroll to build the website");
+  await expect(opening).toBeInViewport();
+  await expect(page.locator(".assembly-intro-art")).toHaveCSS(
+    "background-image",
+    /assembly-intro.*[.]gif/,
+  );
+  await expect(page.locator("header")).toBeHidden();
+  await expect(page.locator("main")).toBeHidden();
+  await expect(page.locator("footer")).toBeHidden();
+  await expect(page.locator("[data-cover-media] img")).toHaveAttribute(
+    "src",
+    /\.webp$/,
+  );
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Skip assembly" }),
+  ).toBeFocused();
+  await page.mouse.wheel(0, 80);
+  await expect(opening).toBeHidden();
+  await expect(page.locator(".assembly-agent:visible").first()).toBeVisible();
+  await expect(page.locator("header summary")).toBeHidden();
+  await expect(page.locator("header")).toHaveCSS(
+    "border-bottom-color",
+    "rgba(0, 0, 0, 0)",
+  );
+  await expect(page.locator("body")).toHaveCSS("--rail-guide", "0");
+  await expect(page.locator("body")).toHaveCSS("--footer-guide", "0");
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(
+    page.getByRole("heading", { name: "Find me online" }),
+  ).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("--footer-guide", "1");
+  await page.getByRole("button", { name: "Replay assembly" }).click();
+  await expect(opening).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(opening).toBeHidden();
+  await expect(page.locator("header")).toBeVisible();
+});
+
+test("a missing assembly module releases the opening overlay", async ({
+  page,
+}) => {
+  await page.route("**/HomeAssembly.astro_astro_type_script*.js", (route) =>
+    route.abort(),
+  );
+  await page.goto("/");
+  await expect(page.locator("body")).not.toHaveAttribute(
+    "data-assembly-ready",
+    "",
+  );
+  await expect(page.getByText("Scroll to build the website")).toBeHidden();
+  await expect(page.getByRole("link", { name: "More about me" })).toBeVisible();
+});
+
+test("a late assembly module keeps the static page after the fallback", async ({
+  page,
+}) => {
+  const { promise: resume, resolve } = Promise.withResolvers<void>();
+  await page.route(
+    "**/HomeAssembly.astro_astro_type_script*.js",
+    async (route) => {
+      await resume;
+      await route.continue();
+    },
+  );
+  await page.goto("/", { waitUntil: "commit" });
+  const opening = page.getByText("Scroll to build the website");
+  try {
+    await expect(opening).toBeVisible();
+    await expect(opening).toBeHidden();
+  } finally {
+    resolve();
+  }
+  await expect(page.locator("body")).toHaveAttribute("data-assembly-ready", "");
+  await expect(opening).toBeHidden();
+  await expect(page.locator("#nameplate")).toHaveText(/Angad\s+Sandhu/);
+});
+
 test("a scroll scrubs real labels, reverses and respects focus and motion preference", async ({
   page,
 }) => {
@@ -100,26 +184,27 @@ test("a scroll scrubs real labels, reverses and respects focus and motion prefer
   ).toHaveText("");
 });
 
-test("artwork loads after placement, plays while stationary and pauses independently", async ({
+test("artwork preloads during the opening and plays only after placement", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 1374, height: 916 });
   const transfers: string[] = [];
   page.on("request", (request) => {
-    if (request.url().endsWith(".gif")) transfers.push(request.url());
+    if (/\/pulse[^/]*[.]gif$/.test(request.url()))
+      transfers.push(request.url());
   });
   await page.goto("/");
   const artwork = page.locator("[data-cover-media] img");
   const stage = page.locator(".assembly-stage");
   const jump = page.locator("[data-jump]");
   await expect(jump).toBeVisible();
-  expect(transfers).toHaveLength(0);
+  await expect.poll(() => transfers.length).toBe(1);
   await page.evaluate(() =>
     scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * 0.38),
   );
   await expect(page.locator("[data-placing] .assembly-handle")).toHaveCount(4);
   await stage.screenshot({ path: info.outputPath("intermediate.png") });
-  expect(transfers).toHaveLength(0);
+  await expect(artwork).toHaveAttribute("src", /[.]webp$/);
   await jump.click();
   await expect(artwork).toHaveAttribute("src", /\.gif$/);
   await artwork.evaluate((image: HTMLImageElement) => image.decode());
@@ -158,18 +243,20 @@ test("missing visual APIs leave the full poster and links available", async ({
   );
   await page.goto("/");
   await expect(page.locator("[data-jump]")).toBeHidden();
+  await expect(page.getByText("Scroll to build the website")).toBeHidden();
   await expect(page.locator("[data-untyped]")).toHaveCount(0);
   await expect(page.locator("#nameplate")).toHaveText(/Angad\s+Sandhu/);
   await page.getByRole("link", { name: "More about me" }).click();
   await expect(page).toHaveURL(/\/resume\/$/);
 });
 
-test("320px natural scroll keeps the masthead set and reveals lower labels in view", async ({
+test("320px natural scroll draws the masthead and lower labels in view", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto("/");
   const jump = page.locator("[data-jump]");
+  await expect(page.getByText("Scroll to build the website")).toBeInViewport();
   await expect(jump).toHaveText("Skip assembly");
   await expect(page.locator("body")).not.toHaveAttribute("data-pinned", "");
   const masthead = page.locator(
@@ -183,12 +270,18 @@ test("320px natural scroll keeps the masthead set and reveals lower labels in vi
           label.getAttribute("data-length"),
       ),
     );
-  expect(await mastheadIsSet()).toBe(true);
+  expect(await mastheadIsSet()).toBe(false);
   const media = page.locator("[data-cover-media]");
   const cover = await page.locator(".cover").boundingBox();
   expect(cover).not.toBeNull();
-  expect(await media.boundingBox()).toEqual(cover);
-  await expect(media).toHaveCSS("opacity", "1");
+  expect(await media.boundingBox()).not.toEqual(cover);
+  await expect(media).toHaveCSS("opacity", "0");
+  await page.evaluate(() => scrollTo(0, 36));
+  await expect(page.getByText("Scroll to build the website")).toBeHidden();
+  const firstName = page.locator("[data-assembly=first-name]");
+  await expect(firstName).toHaveAttribute("data-typed", "4");
+  await expect(media).not.toHaveCSS("opacity", "0");
+  await expect(media).not.toHaveCSS("opacity", "1");
 
   const sawPartial = await page.evaluate(async () => {
     const distance = document.documentElement.scrollHeight - innerHeight;
@@ -219,7 +312,7 @@ test("320px natural scroll keeps the masthead set and reveals lower labels in vi
   await expect(jump).toHaveText("Replay assembly");
   await jump.click();
   await expect(jump).toHaveText("Skip assembly");
-  expect(await mastheadIsSet()).toBe(true);
+  expect(await mastheadIsSet()).toBe(false);
 });
 
 test("a tall narrow viewport renders the complete poster without a scroll range", async ({

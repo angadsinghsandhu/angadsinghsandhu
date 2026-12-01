@@ -34,6 +34,10 @@ export function initializeAssembly() {
   const art = controls?.querySelector<HTMLButtonElement>("[data-art]");
   const meter = controls?.querySelector("progress");
   const status = controls?.querySelector<HTMLElement>("[data-assembly-status]");
+  const intro = stage?.querySelector(".assembly-intro");
+  const missedOpening =
+    intro && getComputedStyle(intro).visibility === "hidden";
+  body.setAttribute("data-assembly-ready", "");
   if (
     !stage ||
     !controls ||
@@ -41,6 +45,7 @@ export function initializeAssembly() {
     !art ||
     !meter ||
     !status ||
+    missedOpening ||
     !globalThis.Intl?.Segmenter ||
     !globalThis.ResizeObserver ||
     !globalThis.matchMedia ||
@@ -64,6 +69,7 @@ export function initializeAssembly() {
       0.9,
       "Index",
     ],
+    ["[data-assembly=footer-heading]", 0.8, 0.86, "Layout"],
     ["footer [data-assembly-label]", 0.84, 0.98, "Nav"],
   ] as const;
   const scripts = groups.map(([selector, start, end, name]) => {
@@ -84,7 +90,11 @@ export function initializeAssembly() {
   const viewport = rail?.querySelector<HTMLElement>(".window");
   const imageCursor = agent("Image · drag");
   const guideCursor = agent("Layout · align");
-  const header = document.querySelector("header");
+  const header = stage.querySelector("header");
+  const footer = stage.querySelector("footer");
+  const introCovered = stage.querySelectorAll<HTMLElement>(
+    ":scope > :is(.skip-link, header, main, footer)",
+  );
   const arrow = document.querySelector<HTMLElement>(
     "[data-assembly=cover-arrow]",
   );
@@ -101,6 +111,7 @@ export function initializeAssembly() {
     return handle;
   });
   const still = img?.getAttribute("src");
+  let warmCover: HTMLImageElement | undefined;
   let paused = false,
     skipped = false,
     frame = 0;
@@ -123,15 +134,38 @@ export function initializeAssembly() {
     const distance = document.documentElement.scrollHeight - innerHeight;
     const y = scrollY;
     const p = animate && !skipped && distance > 0 ? clamp(y / distance) : 1;
+    const drawing = animate && !skipped && distance > 0;
+    const scrollPhase = pin
+      ? p
+      : drawing
+        ? clamp(y / Math.min(180, distance))
+        : 1;
+    body.toggleAttribute("data-drawing", drawing);
+    const opening = animate && !skipped && distance > 0 && y === 0;
+    if (body.hasAttribute("data-opening") !== opening) {
+      body.toggleAttribute("data-opening", opening);
+      for (const section of introCovered) section.inert = opening;
+    }
+    if (opening && !warmCover && media?.dataset.gifSrc) {
+      warmCover = new Image();
+      warmCover.fetchPriority = "low";
+      warmCover.src = media.dataset.gifSrc;
+    }
     const focused = document.activeElement;
     const writingRows = pin && p >= 0.4 && p < 0.9;
     const visibleHeight =
       innerHeight - (innerWidth <= 840 ? controls.offsetHeight : 0);
 
-    function flowCount(element: HTMLElement, length: number) {
+    function flowCount(
+      element: HTMLElement,
+      length: number,
+      a: number,
+      b: number,
+    ) {
+      if (p === 1) return length;
       const top = element.getBoundingClientRect().top + y;
-      if (p === 1 || top < innerHeight || element.closest("header, #nameplate"))
-        return length;
+      if (top < innerHeight || element.closest("header, #nameplate"))
+        return characterCount(length, scrollPhase, a, b);
       const start = top - visibleHeight;
       const end = Math.min(
         distance,
@@ -150,8 +184,12 @@ export function initializeAssembly() {
             ? length
             : pin
               ? characterCount(length, p, a, b)
-              : flowCount(element, length);
+              : flowCount(element, length, a, b);
         const caret = reveal(n);
+        if (element.dataset.assembly === "project-summary")
+          element
+            .closest("li")
+            ?.style.setProperty("--row-guide", String(length ? n / length : 1));
         if (n > 0 && n < length && element.getClientRects().length) {
           if (
             viewport &&
@@ -177,7 +215,21 @@ export function initializeAssembly() {
         }
       });
     }
-    const guide = pin ? clamp(p / 0.14) : 1;
+    const guide = clamp(scrollPhase / 0.14);
+    const guideInView = (target: HTMLElement | null | undefined) =>
+      target
+        ? clamp((visibleHeight - target.getBoundingClientRect().top) / 64)
+        : 1;
+    const railGuide = Math.min(
+      clamp((scrollPhase - 0.37) / 0.08),
+      pin || !drawing ? 1 : guideInView(rail),
+    );
+    const footerGuide = Math.min(
+      clamp((scrollPhase - 0.77) / 0.08),
+      pin || !drawing ? 1 : guideInView(footer),
+    );
+    body.style.setProperty("--rail-guide", String(railGuide));
+    body.style.setProperty("--footer-guide", String(footerGuide));
     body.toggleAttribute("data-building", guide < 1);
     body.style.setProperty("--guide", String(guide));
     guideCursor.hidden = true;
@@ -187,12 +239,35 @@ export function initializeAssembly() {
         header.clientWidth * guide,
         header.getBoundingClientRect().bottom,
       );
+    if (rail && railGuide > 0 && railGuide < 1) {
+      const bounds = rail.getBoundingClientRect();
+      if (innerWidth > 840)
+        position(
+          guideCursor,
+          bounds.left,
+          bounds.top + bounds.height * railGuide,
+        );
+      else
+        position(
+          guideCursor,
+          bounds.left + bounds.width * railGuide,
+          bounds.top,
+        );
+    }
+    if (footer && footerGuide > 0 && footerGuide < 1) {
+      const bounds = footer.getBoundingClientRect();
+      position(
+        guideCursor,
+        bounds.left + bounds.width * footerGuide,
+        bounds.top,
+      );
+    }
     imageCursor.hidden = true;
     if (media && img && still) {
-      const placement = pin ? clamp((p - 0.17) / 0.38) : 1;
-      const move = clamp((p - 0.22) / 0.27);
+      const placement = clamp((scrollPhase - 0.17) / 0.38);
+      const move = clamp((scrollPhase - 0.22) / 0.27);
       const ease = move * move * (3 - 2 * move);
-      const scale = 0.32 + 0.68 * clamp((p - 0.26) / 0.26);
+      const scale = 0.32 + 0.68 * clamp((scrollPhase - 0.26) / 0.26);
       media.style.transform =
         placement === 1
           ? ""
@@ -204,18 +279,16 @@ export function initializeAssembly() {
         position(imageCursor, r.x + r.width / 2, r.y + r.height / 2);
       }
       const src =
-        animate && placement === 1 && (pin || p >= 0.55) && !paused
-          ? media.dataset.gifSrc
-          : still;
+        animate && placement === 1 && !paused ? media.dataset.gifSrc : still;
       if (src && img.getAttribute("src") !== src) img.src = src;
     }
     if (arrow)
       arrow.style.opacity = String(
-        !pin || focused?.matches(".cover") ? 1 : clamp((p - 0.635) / 0.025),
+        focused?.matches(".cover") ? 1 : clamp((scrollPhase - 0.635) / 0.025),
       );
     if (ctaArrow)
       ctaArrow.style.opacity = String(
-        !pin || focused?.id === "resume" ? 1 : clamp((p - 0.75) / 0.02),
+        focused?.id === "resume" ? 1 : clamp((scrollPhase - 0.75) / 0.02),
       );
     rail?.toggleAttribute("data-loop-ready", pin && p >= 0.9);
     meter.value = p;

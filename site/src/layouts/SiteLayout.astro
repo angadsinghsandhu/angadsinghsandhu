@@ -67,7 +67,11 @@ const canonical = Astro.site
       </main>
       <footer id="contact" data-pagefind-ignore>
         <div class="footer-inner page-width">
-          <h2>Find me online</h2>
+          <h2 aria-label="Find me online">
+            <span data-assembly="footer-heading" aria-hidden="true">
+              Find me online
+            </span>
+          </h2>
           <ul aria-label="Public profiles">
             {profile.links.map(({ href, label, icon }) => (
               <li>

@@ -6,6 +6,7 @@ test("the static poster exposes every project once in the rail", async ({
 }) => {
   const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
   await page.goto("/");
+  await expect(page.getByText("Scroll to build the website")).toBeHidden();
   const rail = page.getByRole("navigation", { name: "Project index" });
   await expect(rail.getByRole("list")).toHaveCount(1);
   await expect(rail.getByRole("listitem").getByRole("link")).toHaveCount(3);
@@ -88,6 +89,7 @@ test("mobile tab order follows the cover, profile and projects", async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 840 });
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip assembly" }).click();
   await page.locator("#main").focus();
   for (const selector of [".cover", "#resume", "#portfolio a"]) {
     await page.keyboard.press("Tab");

@@ -81,7 +81,7 @@
 [data-cover-media]:not([data-placing]) .assembly-handle {
   visibility: hidden;
 }
-[data-building] .header {
+.home[data-building] .header {
   position: relative;
   border-color: transparent;
 }
@@ -114,5 +114,107 @@
   }
   .home:has([data-assembling]) footer {
     --footer-space: 4px;
+  }
+}
+
+.assembly-intro {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  display: none;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  background: var(--obsidian);
+}
+
+.home[data-opening] .assembly-intro {
+  display: grid;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .home:not([data-assembly-ready]) .assembly-intro {
+    display: grid;
+    animation: assembly-intro-fallback 2s steps(1, end) forwards;
+  }
+}
+
+@keyframes assembly-intro-fallback {
+  to {
+    visibility: hidden;
+  }
+}
+
+.assembly-intro-art {
+  width: min(18rem, 70vw, 48svh);
+  aspect-ratio: 1;
+  background: url("../assets/assembly-intro.gif") center / contain no-repeat;
+  mix-blend-mode: screen;
+}
+
+.assembly-intro p {
+  color: var(--ink);
+  font: 500 0.875rem/1.5 var(--mono);
+  text-align: center;
+}
+
+[data-opening] .assembly-stage > :is(.skip-link, header, main, footer),
+[data-opening] .assembly-controls > :not([data-jump]) {
+  visibility: hidden;
+}
+
+[data-opening] .assembly-controls {
+  z-index: 6;
+}
+
+[data-opening] [data-jump] {
+  position: fixed;
+  inset: auto var(--page-inset) 12px auto;
+  z-index: 6;
+}
+
+[data-drawing]
+  .cover:has([data-assembly="cover-title"][data-typed="0"]):not(
+    :has([data-placing])
+  ):not(:focus-visible) {
+  background: transparent;
+
+  &::after {
+    visibility: hidden;
+  }
+}
+
+[data-drawing] summary:has([data-typed="0"]) {
+  visibility: hidden;
+}
+
+[data-drawing]
+  :is(
+    footer,
+    [data-project-rail],
+    [data-project-rail] .entry:not(.copy .entry)
+  ) {
+  border-color: transparent;
+  background-image: linear-gradient(var(--rule), var(--rule));
+  background-repeat: no-repeat;
+  background-origin: border-box;
+}
+
+[data-drawing] footer {
+  background-size: calc(var(--footer-guide, 0) * 100%) 1px;
+}
+
+[data-drawing] [data-project-rail] {
+  background-size: 1px calc(var(--rail-guide, 0) * 100%);
+}
+
+[data-drawing] [data-project-rail] .entry:not(.copy .entry) {
+  background-position: left bottom;
+  background-size: calc(var(--row-guide, 0) * 100%) 1px;
+}
+
+@media (max-width: 840px) {
+  [data-drawing] [data-project-rail] {
+    background-size: calc(var(--rail-guide, 0) * 100%) 1px;
   }
 }
