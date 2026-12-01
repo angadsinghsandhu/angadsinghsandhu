@@ -114,6 +114,20 @@
   font: 750 clamp(2rem, 4.45vw, 5rem)/1 var(--font);
   letter-spacing: -0.045em;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .home .cover .diagonal-arrow {
+    transform-origin: left bottom;
+    transition: transform var(--control-motion) ease-out;
+  }
+  .home .cover:focus-visible .diagonal-arrow {
+    transform: scale(1.18);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .home .cover .diagonal-arrow:hover {
+      transform: scale(1.18);
+    }
+  }
+}
 .home [data-project-rail] {
   border-inline-start: var(--editorial-rule);
   padding-inline-start: clamp(10px, 1.2vw, 22px);
@@ -145,6 +159,10 @@
   }
   .home #about {
     grid-area: profile;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: safe center;
     border-inline-end: var(--editorial-rule);
     padding-inline-end: clamp(10px, 1.2vw, 22px);
   }

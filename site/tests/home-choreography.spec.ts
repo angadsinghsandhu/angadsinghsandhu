@@ -233,7 +233,15 @@ test("the desktop spread aligns both side columns and fades the project loop", a
   );
   const profileHeading = (await page.locator("#about h2").boundingBox())!;
   const projectsHeading = (await page.locator("#portfolio").boundingBox())!;
-  expect(profileHeading.y).toBeCloseTo(projectsHeading.y, 0);
+  expect(projectsHeading.y).toBeCloseTo(projects!.y, 0);
+  const profileLink = (await page
+    .getByRole("link", { name: "More about me" })
+    .boundingBox())!;
+  const topSpace = profileHeading.y - about!.y;
+  const bottomSpace =
+    about!.y + about!.height - profileLink.y - profileLink.height;
+  expect(topSpace).toBeGreaterThan(20);
+  expect(topSpace).toBeCloseTo(bottomSpace, 0);
   const view = page.locator("[data-project-rail] .window");
   const windowBounds = (await view.boundingBox())!;
   expect(windowBounds.y + windowBounds.height).toBeCloseTo(
@@ -286,5 +294,23 @@ test("the tall desktop poster fills the viewport with a bounded footer gap", asy
     expect(gap).toBeLessThanOrEqual(40);
     expect(Math.abs(bottom)).toBeLessThan(2);
     expect(aligned).toBe(true);
+    const rail = page.locator("[data-project-rail]");
+    await expect(
+      rail.locator(".track > ul:first-child li.entry--placeholder"),
+    ).toHaveCount(6);
+    await expect(rail.locator(".entry--placeholder a")).toHaveCount(0);
+    const extra = await rail
+      .locator(".track > ul:first-child .entry")
+      .evaluateAll((rows) =>
+        rows.map((row) => {
+          const { paddingBottom } = getComputedStyle(row);
+          return (
+            row.getBoundingClientRect().bottom -
+            row.lastElementChild!.getBoundingClientRect().bottom -
+            parseFloat(paddingBottom)
+          );
+        }),
+      );
+    expect(extra.every((space) => Math.abs(space - 1) < 1)).toBe(true);
   }
 });

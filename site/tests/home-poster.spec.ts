@@ -101,7 +101,7 @@ test("two short project rows fill the viewport at the end of a loop", async ({
   await page.goto("/");
   const metrics = await page.locator("[data-project-rail]").evaluate((rail) => {
     for (const list of rail.querySelectorAll("ul")) {
-      list.lastElementChild?.remove();
+      [...list.children].slice(2).forEach((child) => child.remove());
       for (const field of list.querySelectorAll("strong, p"))
         field.textContent = "Short";
     }
@@ -109,7 +109,8 @@ test("two short project rows fill the viewport at the end of a loop", async ({
     const track = rail.querySelector(".track")!;
     const animation = track.getAnimations()[0]!;
     animation.pause();
-    animation.currentTime = 23999;
+    animation.currentTime =
+      (animation.effect!.getComputedTiming().duration as number) - 1;
     const viewport = rail.querySelector(".window")!.getBoundingClientRect();
     const real = track.firstElementChild!.getBoundingClientRect();
     const copy = track.lastElementChild!.getBoundingClientRect();
@@ -152,4 +153,35 @@ test("the masthead fits a plain fallback font without clipping either name", asy
       expect(word.right).toBeGreaterThanOrEqual(-1);
     }
   }
+});
+
+test("the featured project arrow grows up and right on hover", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1374, height: 916 });
+  await page.goto("/");
+  await expect(page.locator("body")).toHaveAttribute("data-pinned", "");
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const arrow = page.locator(".cover .diagonal-arrow");
+  await expect(arrow).toHaveCSS("opacity", "1");
+  const baseline = (await arrow.boundingBox())!;
+  await arrow.hover();
+  await expect
+    .poll(async () => (await arrow.boundingBox())!.width)
+    .toBeGreaterThan(baseline.width * 1.15);
+  const grown = (await arrow.boundingBox())!;
+  expect(grown.x).toBeCloseTo(baseline.x, 0);
+  expect(grown.y + grown.height).toBeCloseTo(baseline.y + baseline.height, 0);
+  expect(grown.y).toBeLessThan(baseline.y);
+
+  await page.mouse.move(0, 0);
+  await expect(arrow).toHaveCSS("transform", "none");
+  await page.locator(".cover").focus();
+  await expect
+    .poll(async () => (await arrow.boundingBox())!.width)
+    .toBeGreaterThan(baseline.width * 1.15);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(arrow).toHaveCSS("transform", "none");
 });

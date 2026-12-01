@@ -5,6 +5,13 @@ interface Props {
   projects: readonly Project[];
 }
 const { projects } = Astro.props;
+const rows = [
+  ...projects,
+  ...Array.from({ length: projects.length > 1 ? 6 : 0 }, (_, index) => ({
+    title: `Project slot ${index + 1}`,
+    summary: "Details to come.",
+  })),
+];
 ---
 
 <nav
@@ -24,13 +31,13 @@ const { projects } = Astro.props;
     <div class="window">
       <div class="track">
         <ul>
-          {projects.map((project) => (
+          {rows.map((project) => (
             <ProjectEntry project={project} rail />
           ))}
         </ul>
         {projects.length > 1 && (
           <ul class="copy" aria-hidden="true">
-            {projects.map((project) => (
+            {rows.map((project) => (
               <ProjectEntry project={project} copy />
             ))}
           </ul>
@@ -71,11 +78,10 @@ const { projects } = Astro.props;
     .rail[data-repeat]:is([data-assembling], [data-loop-ready]) {
       display: flex;
       flex-direction: column;
+      contain: size;
     }
     .rail[data-repeat]:is([data-assembling], [data-loop-ready]) .window {
-      flex: 1;
       min-block-size: 0;
-      contain: size;
       overflow: clip;
     }
     .rail[data-repeat][data-writing-rows] .window {
@@ -91,21 +97,15 @@ const { projects } = Astro.props;
     }
     .rail[data-repeat][data-loop-ready] .track {
       position: relative;
-      display: grid;
-      min-block-size: 100%;
-      animation: project-loop 24s linear infinite;
+      animation: project-loop 36s linear infinite;
     }
     .rail[data-loop-ready] .copy {
+      display: block;
       position: absolute;
       inset: 100% 0 auto;
-      min-block-size: 100%;
     }
-    .rail[data-loop-ready] ul {
-      display: flex;
-      flex-direction: column;
-    }
-    .rail[data-loop-ready] ul > :global(.entry) {
-      flex: auto;
+    .rail[data-loop-ready] :global(.entry--placeholder) {
+      display: block;
     }
     .rail:is(:hover, :focus-within) .track {
       animation-play-state: paused !important;

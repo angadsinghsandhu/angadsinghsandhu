@@ -48,3 +48,13 @@ The standalone gate passed with 50 Chromium checks. Browser checks verified both
 ## Review results
 
 At 1711 × 1035 and 2559 × 1394 the three columns shared the bottom edge, with 25 px and 33 px above the footer and 0 px below it. The XL layout also passed with JavaScript disabled and with reduced motion. The full standalone gate passed with 50 Chromium checks.
+
+# Desktop profile and project rail
+
+- [x] Verify the profile group centers as one block and carousel rows stay at their content height.
+- [x] Add temporary non-link rows to the desktop loop, then verify the preview and update the PR.
+- [x] Verify directional arrow hover and focus feedback, including reduced motion.
+
+## Review results
+
+The desktop profile is centered. Both desktop sizes retained compact rows, six noninteractive placeholders, and a continuous loop. The featured arrow grew up and right on hover and focus and respected reduced motion. The full standalone gate passed with 51 Chromium checks.

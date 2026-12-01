@@ -238,7 +238,7 @@
   :is(
     footer,
     [data-project-rail],
-    [data-project-rail] .entry:not(.copy .entry)
+    [data-project-rail] .entry:not(.entry--placeholder, .copy .entry)
   ) {
   border-color: transparent;
   background-image: linear-gradient(var(--rule), var(--rule));
@@ -254,7 +254,9 @@
   background-size: 1px calc(var(--rail-guide, 0) * 100%);
 }
 
-[data-drawing] [data-project-rail] .entry:not(.copy .entry) {
+[data-drawing]
+  [data-project-rail]
+  .entry:not(.entry--placeholder, .copy .entry) {
   background-position: left bottom;
   background-size: calc(var(--row-guide, 0) * 100%) 1px;
 }
