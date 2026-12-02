@@ -4,6 +4,11 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { build } from "vite";
 import type { AlgorithmTrace } from "../../../src/client/practice/trace-model";
+import {
+  notesSnapshotDirectory,
+  readProductionNotesSnapshot,
+} from "../../../src/lib/notes-snapshot";
+import { resolvePracticeStudy } from "../../../src/lib/practice-study";
 
 const origin = "https://practice.test";
 const implementationSha256 = "a".repeat(64);
@@ -298,10 +303,17 @@ test("reports corrupt or stalled responses while leaving the transcript and retr
 
 const pairedPages = process.env.PORTFOLIO_PAIRED_PREVIEW_DIR;
 const pilotIds = [1, 3, 20, 64, 98, 127, 146, 175];
-const hasStudy = process.env.PORTFOLIO_TEST_STUDY === "1";
-
 test.describe("paired lesson workspace", () => {
   test.skip(!pairedPages, "Requires certified Pages and Worker output");
+
+  let lessons: Awaited<
+    ReturnType<typeof readProductionNotesSnapshot>
+  >["manifest"]["curriculum"]["lessons"];
+
+  test.beforeAll(async () => {
+    const snapshot = await readProductionNotesSnapshot(notesSnapshotDirectory);
+    lessons = snapshot.manifest.curriculum.lessons;
+  });
 
   test.beforeEach(async ({ page }) => {
     await page.route("**/practice-traces/*.json", async (route) => {
@@ -329,13 +341,20 @@ test.describe("paired lesson workspace", () => {
       const page = await context.newPage();
       await page.setViewportSize({ width: 320, height: 780 });
       let transcripts = 0;
-      let inputs = 0;
       for (const id of pilotIds) {
-        expect((await page.goto(`/practice/leetcode/${id}/`))?.status()).toBe(
-          200,
+        const route = `/practice/leetcode/${id}/`;
+        const lesson = lessons.find((item) => item.route === route);
+        expect(lesson, route).toBeDefined();
+        const expectedInputs = lesson!.approaches.reduce(
+          (count, approach) =>
+            count + (resolvePracticeStudy(approach)?.examples.length ?? 0),
+          0,
         );
+        expect((await page.goto(route))?.status()).toBe(200);
         transcripts += await page.locator("[data-practice-example]").count();
-        inputs += await page.locator("[data-study-input]").count();
+        await expect(page.locator("[data-study-input]"), route).toHaveCount(
+          expectedInputs,
+        );
         const link = page.locator("[data-practice-step-line]").first();
         const hash = await link.getAttribute("href");
         expect(hash).toBeTruthy();
@@ -349,7 +368,6 @@ test.describe("paired lesson workspace", () => {
         ).toBe(true);
       }
       expect(transcripts).toBe(51);
-      expect(inputs).toBe(hasStudy ? 51 : 0);
     } finally {
       await context.close();
     }
@@ -385,6 +403,12 @@ test.describe("paired lesson workspace", () => {
     await page.goto("/practice/leetcode/1/");
     await page.addStyleTag({ content: "html { font-size: 200%; }" });
     const approach = page.locator('[data-practice-approach="complement-hash"]');
+    const hasStudy = lessons
+      .find((lesson) => lesson.problemId === "leetcode:1")
+      ?.approaches.some(
+        (approach) =>
+          approach.id === "complement-hash" && resolvePracticeStudy(approach),
+      );
     if (hasStudy) {
       await expect(
         approach.getByRole("heading", { name: "Example input" }),
