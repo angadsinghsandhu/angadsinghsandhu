@@ -1,31 +1,35 @@
 ---
 import type { Project } from "../content/editorial";
 interface Props {
-  project: Project;
+  project: Pick<Project, "title" | "summary"> & Partial<Pick<Project, "slug">>;
   rail?: boolean;
   copy?: boolean;
 }
 const { project, rail = false, copy = false } = Astro.props;
+const { slug, title, summary } = project;
+const Heading = slug ? "a" : "span";
+const animate = Boolean(slug && rail && !copy);
+const summaryId = slug && !copy ? `summary-${slug}` : undefined;
 ---
 
-<li class="entry">
-  <a
-    class="portfolio-link"
-    href={`/projects/${project.slug}/`}
-    tabindex={copy ? -1 : undefined}
-    aria-label={project.title}
-    aria-describedby={copy ? undefined : `summary-${project.slug}`}
+<li class:list={["entry", { "entry--placeholder": !slug }]}>
+  <Heading
+    class:list={["entry-title", { "portfolio-link": slug }]}
+    href={slug ? `/projects/${slug}/` : undefined}
+    tabindex={slug && copy ? -1 : undefined}
+    aria-label={slug ? title : undefined}
+    aria-describedby={summaryId}
   >
     <strong
       class="portfolio-link-label"
-      data-assembly={rail && !copy ? "project-title" : undefined}
+      data-assembly={animate ? "project-title" : undefined}
     >
-      {project.title}
+      {title}
     </strong>
-  </a>
-  <p id={copy ? undefined : `summary-${project.slug}`}>
-    <span data-assembly={rail && !copy ? "project-summary" : undefined}>
-      {project.summary}
+  </Heading>
+  <p id={summaryId}>
+    <span data-assembly={animate ? "project-summary" : undefined}>
+      {summary}
     </span>
   </p>
 </li>
@@ -36,7 +40,10 @@ const { project, rail = false, copy = false } = Astro.props;
     border-block-end: var(--editorial-rule);
     overflow-wrap: anywhere;
   }
-  a {
+  .entry--placeholder {
+    display: none;
+  }
+  .entry-title {
     display: inline-block;
     color: var(--ink);
     font-size: clamp(1.25rem, 2.4vw, 2.25rem);

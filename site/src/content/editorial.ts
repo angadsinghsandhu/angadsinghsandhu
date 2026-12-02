@@ -31,12 +31,6 @@ export const menuPortfolioLinks = [
   portfolioLinks.interesting,
 ];
 
-export const footerPortfolioLinks = [
-  portfolioLinks.notes,
-  portfolioLinks.music,
-  portfolioLinks.resume,
-];
-
 type Publication = {
   status: "draft" | "approved";
 };
@@ -71,7 +65,9 @@ export const profile: {
   name: string;
   intro?: string;
   resume?: Resume;
-  links: readonly EditorialLink[];
+  links: readonly (EditorialLink & {
+    icon: "linkedin" | "medium" | "twitter" | "buymeacoffee";
+  })[];
 } = {
   name: "Angad Sandhu",
   intro:
@@ -108,10 +104,26 @@ export const profile: {
     ],
   },
   links: [
-    { label: "LinkedIn", href: "https://linkedin.com/in/angad-sandhu" },
-    { label: "Medium", href: "https://medium.com/@angadsandhu" },
-    { label: "Twitter", href: "https://twitter.com/angadsandhuwork" },
-    { label: "Buy Me a Coffee", href: "https://buymeacoffee.com/angadsandhu" },
+    {
+      icon: "linkedin",
+      label: "LinkedIn",
+      href: "https://linkedin.com/in/angad-sandhu",
+    },
+    {
+      icon: "medium",
+      label: "Medium",
+      href: "https://medium.com/@angadsandhu",
+    },
+    {
+      icon: "twitter",
+      label: "Twitter",
+      href: "https://twitter.com/angadsandhuwork",
+    },
+    {
+      icon: "buymeacoffee",
+      label: "Buy Me a Coffee",
+      href: "https://buymeacoffee.com/angadsandhu",
+    },
   ],
 };
 

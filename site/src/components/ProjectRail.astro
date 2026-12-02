@@ -5,6 +5,13 @@ interface Props {
   projects: readonly Project[];
 }
 const { projects } = Astro.props;
+const rows = [
+  ...projects,
+  ...Array.from({ length: projects.length > 1 ? 6 : 0 }, (_, index) => ({
+    title: `Project slot ${index + 1}`,
+    summary: "Details to come.",
+  })),
+];
 ---
 
 <nav
@@ -24,13 +31,13 @@ const { projects } = Astro.props;
     <div class="window">
       <div class="track">
         <ul>
-          {projects.map((project) => (
+          {rows.map((project) => (
             <ProjectEntry project={project} rail />
           ))}
         </ul>
         {projects.length > 1 && (
           <ul class="copy" aria-hidden="true">
-            {projects.map((project) => (
+            {rows.map((project) => (
               <ProjectEntry project={project} copy />
             ))}
           </ul>
@@ -39,11 +46,6 @@ const { projects } = Astro.props;
     </div>
   ) : (
     <p>No projects published yet.</p>
-  )}
-  {projects.length > 1 && (
-    <button type="button" aria-pressed="false">
-      Pause project list
-    </button>
   )}
 </nav>
 <style>
@@ -64,43 +66,51 @@ const { projects } = Astro.props;
     padding: 0;
     list-style: none;
   }
-  .copy,
-  button {
+  .copy {
     display: none;
   }
+  @media (min-width: 841px) {
+    h2 a {
+      align-items: flex-start;
+    }
+  }
   @media (min-width: 841px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .rail[data-repeat]:is([data-assembling], [data-loop-ready]) {
+      display: flex;
+      flex-direction: column;
+      contain: size;
+    }
     .rail[data-repeat]:is([data-assembling], [data-loop-ready]) .window {
+      min-block-size: 0;
       overflow: clip;
-      max-height: min(clamp(18rem, 31vw, 32rem), 36svh);
     }
     .rail[data-repeat][data-writing-rows] .window {
       overflow: hidden;
     }
+    .rail[data-repeat][data-loop-ready]:not(:focus-within) .window {
+      mask-image: linear-gradient(
+        transparent,
+        black 14px,
+        black calc(100% - 20px),
+        transparent
+      );
+    }
     .rail[data-repeat][data-loop-ready] .track {
       position: relative;
-      animation: project-loop 24s linear infinite;
+      animation: project-loop 36s linear infinite;
     }
     .rail[data-loop-ready] .copy {
+      display: block;
       position: absolute;
       inset: 100% 0 auto;
+    }
+    .rail[data-loop-ready] :global(.entry--placeholder) {
       display: block;
     }
-    .rail:is([data-assembling], [data-loop-ready]) button {
-      display: inline-flex;
-      min-height: var(--target);
-      align-items: center;
-      border: 0;
-      background: transparent;
-      font: 400 0.75rem var(--mono);
-      color: var(--muted);
-    }
-    .rail[data-assembling]:not([data-loop-ready]) button {
-      visibility: hidden;
-    }
-    .rail:is(:hover, :focus-within, [data-paused]) .track {
+    .rail:is(:hover, :focus-within) .track {
       animation-play-state: paused !important;
     }
-    .rail:focus-within ul:first-child {
+    .rail[data-loop-ready]:focus-within ul:first-child {
       translate: 0 var(--focus-offset, 0px);
       position: relative;
       z-index: 1;
@@ -117,23 +127,30 @@ const { projects } = Astro.props;
   document
     .querySelectorAll<HTMLElement>("[data-project-rail]")
     .forEach((rail) => {
-      const toggle = rail.querySelector("button");
-      toggle?.addEventListener("click", () => {
-        const paused = rail.toggleAttribute("data-paused");
-        toggle.setAttribute("aria-pressed", String(paused));
-      });
-      rail.addEventListener("focusin", (event) => {
+      function keepFocusedRowVisible() {
         rail.style.removeProperty("--focus-offset");
-        const row =
-          event.target instanceof Element && event.target.closest("li");
+        const row = document.activeElement?.closest("li");
         const view = rail.querySelector(".window");
-        if (!row || !view || getComputedStyle(view).overflow !== "clip") return;
-        const bounds = view.getBoundingClientRect();
-        const item = row.getBoundingClientRect();
-        const offset =
-          Math.max(bounds.top - item.top, 0) +
-          Math.min(bounds.bottom - item.bottom, 0);
-        rail.style.setProperty("--focus-offset", `${offset}px`);
+        if (
+          !row ||
+          !rail.contains(row) ||
+          !view ||
+          getComputedStyle(view).overflow !== "clip"
+        )
+          return;
+        requestAnimationFrame(() => {
+          if (!row.contains(document.activeElement)) return;
+          const bounds = view.getBoundingClientRect();
+          const item = row.getBoundingClientRect();
+          const offset =
+            Math.max(bounds.top - item.top, 0) +
+            Math.min(bounds.bottom - item.bottom, 0);
+          rail.style.setProperty("--focus-offset", `${offset}px`);
+        });
+      }
+      rail.addEventListener("focusin", keepFocusedRowVisible);
+      new MutationObserver(keepFocusedRowVisible).observe(rail, {
+        attributeFilter: ["data-loop-ready"],
       });
     });
 </script>

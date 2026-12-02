@@ -26,6 +26,11 @@ const pathname = Astro.url.pathname.replace(/\/index\.html$/u, "/");
   ))}
   <details>
     <summary aria-label="Menu">
+      <span
+        class="menu-marker"
+        data-assembly-icon="menu"
+        aria-hidden="true"
+      ></span>
       <span data-assembly-label aria-hidden="true">
         Menu
       </span>
@@ -75,6 +80,32 @@ const pathname = Astro.url.pathname.replace(/\/index\.html$/u, "/");
     transition:
       background-color var(--control-motion) ease,
       color var(--control-motion) ease;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.55em;
+    list-style: none;
+  }
+
+  summary::marker {
+    content: "";
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .menu-marker {
+    width: 0.6em;
+    height: 0.7em;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  details[open] .menu-marker {
+    rotate: 90deg;
   }
 
   .nav-link {

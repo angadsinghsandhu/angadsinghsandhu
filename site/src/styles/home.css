@@ -11,7 +11,7 @@
   --page-inset: clamp(14px, 2.15vw, 36px);
 }
 .home .main.main--wide {
-  --content-width: 1600px;
+  --content-width: inherit;
   padding-block: 0 0.8rem;
 }
 .home #hero {
@@ -25,15 +25,6 @@
 }
 .home .brand {
   font-size: 2rem;
-}
-.home .directory ul {
-  justify-content: space-between;
-}
-.home .directory a {
-  font-size: 1rem;
-}
-.home .profiles {
-  padding-block: 0.5rem;
 }
 #nameplate {
   position: relative;
@@ -56,16 +47,14 @@
   transform-origin: left 17%;
 }
 #nameplate .display-outline {
+  color: var(--obsidian);
   -webkit-text-stroke-color: var(--brand);
   -webkit-text-stroke-width: max(1px, 0.1164cqw);
 }
 .spread {
   display: grid;
-  grid-template-columns: minmax(0, 17fr) minmax(0, 59fr) minmax(0, 24fr);
+  grid-template-columns: minmax(0, 22fr) minmax(0, 56fr) minmax(0, 22fr);
   gap: clamp(8px, 0.72vw, 14px);
-}
-.home #about {
-  padding-block-start: clamp(1rem, 3vw, 3rem);
 }
 .home #about h2 {
   letter-spacing: 0;
@@ -125,12 +114,36 @@
   font: 750 clamp(2rem, 4.45vw, 5rem)/1 var(--font);
   letter-spacing: -0.045em;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .home .cover .diagonal-arrow {
+    transform-origin: left bottom;
+    transition: transform var(--control-motion) ease-out;
+  }
+  .home .cover:focus-visible .diagonal-arrow {
+    transform: scale(1.18);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .home .cover .diagonal-arrow:hover {
+      transform: scale(1.18);
+    }
+  }
+}
 .home [data-project-rail] {
   border-inline-start: var(--editorial-rule);
   padding-inline-start: clamp(10px, 1.2vw, 22px);
-  margin-top: 1.5cqw;
 }
 @media (min-width: 841px) {
+  .home {
+    --content-width: clamp(1600px, 130svh, 1800px);
+  }
+  .home .main.main--wide {
+    display: grid;
+    padding-block-end: clamp(1.25rem, 2.4svh, 2.5rem);
+  }
+  .home #hero {
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
   .spread {
     grid-template-areas: "profile cover projects";
   }
@@ -141,8 +154,17 @@
   .home .feature {
     grid-area: cover;
   }
+  .home :is(#about, [data-project-rail]) {
+    margin-block-start: clamp(1rem, 3vw, 3rem);
+  }
   .home #about {
     grid-area: profile;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: safe center;
+    border-inline-end: var(--editorial-rule);
+    padding-inline-end: clamp(10px, 1.2vw, 22px);
   }
   .home [data-project-rail] {
     grid-area: projects;
@@ -175,6 +197,7 @@
 }
 @media (forced-colors: active) {
   #nameplate .display-outline {
+    color: CanvasText;
     -webkit-text-stroke: 0;
   }
 }
