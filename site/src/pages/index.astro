@@ -17,6 +17,24 @@ const resume = portfolioLinks.resume;
 ---
 
 <SiteLayout wide>
+  <Fragment slot="head">
+    <script is:inline>
+      // Decide before the splash can paint, even if the animation module loads late.
+      try {
+        const navigation = performance.getEntriesByType("navigation")[0]?.type;
+        const key = "portfolio-home-visited";
+        if (
+          navigation === "back_forward" ||
+          (navigation !== "reload" && sessionStorage.getItem(key))
+        ) {
+          document.documentElement.setAttribute("data-skip-home-assembly", "");
+        }
+        sessionStorage.setItem(key, "1");
+      } catch {
+        // Storage can be unavailable in restricted browser contexts.
+      }
+    </script>
+  </Fragment>
   <section id="hero" aria-labelledby="nameplate">
     <h1 id="nameplate" aria-label={profile.name}>
       <span data-assembly="first-name">Angad</span>{" "}

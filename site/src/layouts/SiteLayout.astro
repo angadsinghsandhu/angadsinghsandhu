@@ -55,6 +55,7 @@ const socialImage = new URL("/social-card.png", socialOrigin);
       content="Angad Sandhu, software engineer. Cream and red lettering over a dark red pixel grid."
     />
     <meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
   </head>
   <body class:list={[{ home: isHome }]}>
     <Stage class={isHome ? "assembly-stage" : undefined}>

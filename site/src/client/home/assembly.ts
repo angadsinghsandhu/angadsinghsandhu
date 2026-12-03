@@ -26,8 +26,11 @@ export function initializeAssembly() {
   const media = document.querySelector<HTMLElement>("[data-cover-media]");
   const img = media?.querySelector("img");
   const intro = stage?.querySelector(".assembly-intro");
+  const returning = document.documentElement.hasAttribute(
+    "data-skip-home-assembly",
+  );
   const missedOpening =
-    intro && getComputedStyle(intro).visibility === "hidden";
+    !returning && intro && getComputedStyle(intro).visibility === "hidden";
   body.setAttribute("data-assembly-ready", "");
   if (
     !stage ||
@@ -351,20 +354,30 @@ export function initializeAssembly() {
     return;
   }
 
-  setOpening(true);
   const artwork = new Image();
-  const assets = [document.fonts.ready];
-  const images = [img];
-  if (media?.dataset.gifSrc) {
-    artwork.src = media.dataset.gifSrc;
-    images.push(artwork);
+  if (media?.dataset.gifSrc) artwork.src = media.dataset.gifSrc;
+  const decoded = Promise.resolve().then(() => artwork.decode?.());
+
+  if (returning) {
+    finish();
+    void decoded.then(
+      () => {
+        gifReady = artwork.naturalWidth > 0;
+        if (gifReady) render(1);
+      },
+      () => {},
+    );
+    return;
   }
+
+  setOpening(true);
   const deadline = new Promise<void>((resolve) => {
     loadingDeadline = window.setTimeout(resolve, 2400);
   });
   const ready = Promise.allSettled([
-    ...assets,
-    ...images.map((image) => Promise.resolve().then(() => image?.decode?.())),
+    document.fonts.ready,
+    decoded,
+    Promise.resolve().then(() => img?.decode?.()),
   ]);
   const splash = new Promise<void>((resolve) => {
     // Give the third dot a painted frame before handing off to the swarm.
