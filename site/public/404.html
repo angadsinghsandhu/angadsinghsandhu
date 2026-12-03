@@ -5,6 +5,68 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>Page not found · Angad Sandhu</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --obsidian: #0d0d0f;
+        --rule: #303034;
+        --ink: #f4f1ee;
+        --muted: #b6b0b4;
+        --brand: oklch(52.768% 0.21534 29.097);
+        --accent: color-mix(in oklab, var(--brand) 59%, #fff);
+        --font: "Geist Variable", Geist, system-ui, sans-serif;
+        --page-inset: clamp(18px, 5vw, 54px);
+        --target: 44px;
+      }
+
+      body {
+        margin: 0;
+        background: var(--obsidian);
+        color: var(--ink);
+        font: 400 1rem/1.55 var(--font);
+      }
+
+      main {
+        box-sizing: border-box;
+        width: min(100%, 760px);
+        margin-inline: auto;
+        padding: clamp(32px, 11vw, 120px) var(--page-inset);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(2.4rem, 6.6vw, 4.25rem);
+        line-height: 1;
+        letter-spacing: -0.072em;
+      }
+
+      p {
+        color: var(--muted);
+      }
+
+      ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 20px;
+        margin: 24px 0 0;
+        padding: 8px 0 0;
+        border-block-start: 1px solid var(--rule);
+        list-style: none;
+      }
+
+      a {
+        display: inline-flex;
+        min-block-size: var(--target);
+        align-items: center;
+        color: var(--accent);
+        text-underline-offset: 0.24em;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+    </style>
   </head>
   <body>
     <main>
@@ -13,6 +75,7 @@
       <ul>
         <li><a href="/">Go to the homepage</a></li>
         <li><a href="/library/">Browse the Library</a></li>
+        <li><a href="/practice/leetcode/">Open LeetCode practice</a></li>
       </ul>
     </main>
   </body>

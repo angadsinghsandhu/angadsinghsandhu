@@ -4,34 +4,118 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { profile } from "../src/content/editorial";
 
-for (const width of [320, 1280]) {
-  test(`primary navigation is usable at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
-    const navigation = page.getByRole("navigation", {
-      name: "Portfolio",
-      exact: true,
-    });
-    await expect(
-      navigation.getByRole("link", { name: "Interview" }),
-    ).toBeVisible();
-    if (width === 320) {
-      await page.keyboard.press("Tab");
-      await expect(
-        page.getByRole("link", { name: "Skip to content" }),
-      ).toBeFocused();
-    }
-    await navigation.getByText("Menu", { exact: true }).click();
-    await navigation.getByRole("link", { name: "Résumé", exact: true }).click();
-    await expect(page).toHaveURL(/\/resume\/$/);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Résumé" }),
-    ).toBeVisible();
-    expect(
-      await page.locator("html").evaluate((root) => root.scrollWidth),
-    ).toBe(width);
+test("shared navigation follows the editorial destinations without JavaScript", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
+  await page.goto("/blog/");
+  const header = page.getByRole("navigation", {
+    name: "Portfolio",
+    exact: true,
   });
-}
+  const footer = page.getByRole("contentinfo");
+  for (const [label, href] of [
+    ["Projects", "/projects/"],
+    ["Interview", "/interview/"],
+    ["Notes", "/library/"],
+    ["Resume", "/resume/"],
+    ["Blog", "/blog/"],
+  ]) {
+    await expect(
+      header.getByRole("link", { name: label, exact: true }),
+    ).toHaveAttribute("href", href);
+  }
+  await expect(
+    footer.getByRole("heading", { name: "Find me online" }),
+  ).toBeVisible();
+  await expect(footer.getByRole("link")).toHaveText(
+    profile.links.map(({ label }) => label),
+  );
+  for (const { label, href, icon } of profile.links) {
+    const link = footer.getByRole("link", { name: label, exact: true });
+    await expect(link).toHaveAttribute("href", href);
+    const logo = link.locator('svg[aria-hidden="true"] use');
+    await expect(logo).toHaveAttribute(
+      "href",
+      new RegExp(`^/.*\\.svg#${icon}$`),
+    );
+    await expect
+      .poll(() =>
+        logo.evaluate((element) => (element as SVGUseElement).getBBox().width),
+      )
+      .toBeGreaterThan(0);
+  }
+  await header.locator("summary").click();
+  await header.getByRole("link", { name: "Music", exact: true }).click();
+  await expect(page).toHaveURL(/\/music\/$/);
+  await page.setViewportSize({ width: 320, height: 900 });
+  const menu = header.locator("summary");
+  const menuTarget = await menu.boundingBox();
+  expect(menuTarget?.width).toBeGreaterThanOrEqual(44);
+  expect(menuTarget?.height).toBeGreaterThanOrEqual(44);
+  await menu.click();
+  await header.getByRole("link", { name: "Notes", exact: true }).click();
+  await expect(page).toHaveURL(/\/library\/$/);
+  await page.close();
+});
+
+test("social links underline on hover and show an outline on keyboard focus", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/blog/");
+  const link = page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "LinkedIn" });
+  const underline = () =>
+    link
+      .locator(".portfolio-link-label")
+      .evaluate((span) => getComputedStyle(span, "::after").transform);
+  expect(await underline()).toBe("matrix(0, 0, 0, 1, 0, 0)");
+  await link.hover();
+  expect(await underline()).toBe("matrix(1, 0, 0, 1, 0, 0)");
+  await page.mouse.move(0, 0);
+  await page.keyboard.press("Tab");
+  await link.focus();
+  await expect(link).toHaveCSS("outline-style", "solid");
+  expect(await underline()).toBe("matrix(1, 0, 0, 1, 0, 0)");
+});
+
+test("editorial pages fit long titles and retain sparse states at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto("/interesting/");
+  const title = page.getByRole("heading", {
+    name: "Interesting Stuff",
+    level: 1,
+  });
+  await expect(title).toHaveCSS("text-transform", "uppercase");
+  await page.addStyleTag({
+    content:
+      ':root { --editorial-display: "Unavailable display font", var(--font); }',
+  });
+  expect(await page.locator("html").evaluate((root) => root.scrollWidth)).toBe(
+    320,
+  );
+  await expect(page.getByText("No links collected here yet.")).toBeVisible();
+  await page.goto("/projects/");
+  const project = page
+    .getByRole("main")
+    .getByRole("link", { name: "Temporal Topic Analysis Demo" });
+  await expect(project).toBeVisible();
+  await project.click();
+  await expect(
+    page.getByRole("heading", {
+      name: "Temporal Topic Analysis Demo",
+      level: 1,
+    }),
+  ).toBeVisible();
+  expect(await page.locator("html").evaluate((root) => root.scrollWidth)).toBe(
+    320,
+  );
+});
 
 test("home exposes featured artwork and actions with reduced motion and JavaScript disabled", async ({
   browser,
@@ -44,15 +128,15 @@ test("home exposes featured artwork and actions with reduced motion and JavaScri
   });
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Angad Sandhu." }),
+    page.getByRole("heading", { level: 1, name: "Angad Sandhu" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Featured project" }).locator("img"),
+    page.getByRole("region", { name: "Featured link" }).locator("img"),
   ).toBeVisible();
+  await expect(page.getByRole("link", { name: "More about me" })).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Explore Interview" }),
+    page.getByRole("heading", { name: "Projects", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Selected work" })).toBeVisible();
   await expect(page.locator(".cover img")).toHaveCSS("animation-name", "none");
   await page.close();
 });
@@ -61,6 +145,7 @@ test("first-release indexes have no broken local links", async ({
   page,
   request,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const indexes = [
     "/",
     "/projects/",
@@ -262,12 +347,66 @@ test("the fixture release fetches and plays media only on request", async ({
   await expect(page.locator("iframe")).toHaveCount(0);
 });
 
-test("home features a published project alongside the personal introduction", async ({
+test("home features the résumé alongside the personal introduction", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const feature = page.getByRole("region", { name: "Featured project" });
-  await expect(
-    feature.getByRole("link", { name: "Dagnam.AI" }),
-  ).toHaveAttribute("href", "/projects/dagnam-ai/");
+  await page.getByRole("link", { name: "Résumé", exact: true }).click();
+  await expect(page).toHaveURL(/\/resume\/$/);
+});
+
+test("compact footer keeps the social icons and their names on one row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/blog/");
+  const footer = page.getByRole("contentinfo");
+  const rows: number[] = [];
+  for (const { label } of profile.links) {
+    const link = footer.getByRole("link", { name: label, exact: true });
+    await expect(link.locator("span")).toBeHidden();
+    const box = (await link.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    rows.push(box.y);
+  }
+  expect(new Set(rows).size).toBe(1);
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await expect(footer.getByText("LinkedIn")).toBeVisible();
+});
+
+test("site pages expose the favicon and a crawlable share card", async ({
+  page,
+  request,
+}) => {
+  for (const path of ["/", "/resume/"]) {
+    await page.goto(path, { waitUntil: "commit" });
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
+      "href",
+      "/favicon.svg",
+    );
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      "content",
+      /Angad Sandhu/,
+    );
+    const canonical = page.locator('link[rel="canonical"]');
+    const origin = (await canonical.count())
+      ? new URL((await canonical.getAttribute("href"))!).origin
+      : "https://angadsandhu.dev";
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      `${origin}/social-card.png`,
+    );
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      "content",
+      "summary_large_image",
+    );
+  }
+  const card = await request.get("/social-card.png");
+  expect(card.headers()["content-type"]).toContain("image/png");
+  const bytes = await card.body();
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
+  expect(
+    (await request.get("/favicon.svg")).headers()["content-type"],
+  ).toContain("image/svg+xml");
 });

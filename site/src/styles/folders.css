@@ -1,3 +1,8 @@
+[data-library-notes] + [data-library-resources] {
+  margin-block-start: 2rem;
+  padding-block-start: 1rem;
+  border-block-start: var(--editorial-rule);
+}
 .folder-cards h3 {
   margin: 0 0 0.5rem;
 }

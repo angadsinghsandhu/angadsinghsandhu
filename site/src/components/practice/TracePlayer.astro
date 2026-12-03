@@ -64,12 +64,28 @@ const { trace } = approach;
       <p data-player-motion-note hidden>
         Automatic playback is disabled by your reduced-motion preference.
       </p>
-      <div class="trace-frame" aria-live="polite" aria-atomic="true">
-        <p class="trace-step" data-player-step />
-        <p data-player-explanation />
-        <p class="trace-lines" data-player-code-lines />
+      <div class="trace-workspace">
+        <div class="trace-visual">
+          <div data-player-input hidden />
+          <div
+            data-player-state
+            role="region"
+            aria-label="Execution state"
+            tabindex="0"
+          />
+          <p class="trace-result" data-player-result hidden>
+            Result <code />
+          </p>
+        </div>
+        <div class="trace-frame">
+          <div class="trace-frame" aria-live="polite" aria-atomic="true">
+            <p class="trace-step" data-player-step />
+            <p data-player-explanation />
+          </div>
+          <p class="trace-lines" data-player-code-lines />
+          <pre class="trace-active-code"><code data-player-active-code /></pre>
+        </div>
       </div>
-      <div data-player-state />
     </div>
   </div>
 )}
@@ -107,6 +123,36 @@ const { trace } = approach;
     padding: clamp(0.75rem, 4vw, 1.25rem);
   }
 
+  .trace-workspace {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+    align-items: start;
+    gap: clamp(0.75rem, 2vw, 1.5rem);
+  }
+
+  .trace-visual,
+  .trace-workspace > .trace-frame {
+    display: grid;
+    min-width: 0;
+    gap: 0.75rem;
+    padding-block-start: 0.75rem;
+    border-block-start: var(--editorial-rule);
+  }
+
+  .trace-active-code,
+  .trace-player :global(.trace-json) {
+    margin: 0;
+    padding: 0.625rem;
+    background: var(--graphite);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--mono);
+  }
+
+  .trace-active-code {
+    border-inline-start: 2px solid var(--accent);
+  }
+
   .trace-controls,
   .trace-buttons {
     display: flex;
@@ -118,6 +164,8 @@ const { trace } = approach;
   .trace-controls label {
     display: grid;
     max-width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.25rem;
   }
 
@@ -155,6 +203,59 @@ const { trace } = approach;
 
   .trace-player :global(.trace-highlight) {
     color: var(--accent);
+  }
+
+  .trace-player :global(.trace-items) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .trace-player :global(.trace-item) {
+    display: grid;
+    gap: 0.125rem;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--rule);
+    background: var(--graphite);
+    font-family: var(--mono);
+  }
+
+  .trace-player :global(.trace-item.trace-highlight) {
+    border-color: var(--accent);
+    background: var(--active);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .trace-player :global(.trace-highlight) {
+      animation: trace-attention 160ms ease-out;
+    }
+  }
+
+  @keyframes trace-attention {
+    from {
+      opacity: 0.65;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .trace-player :global(.trace-coordinate),
+  .trace-player :global(.trace-highlight-label) {
+    font-size: 0.75em;
+  }
+
+  .trace-player :global(.trace-table) {
+    border-collapse: collapse;
+    text-align: start;
+  }
+
+  .trace-player :global(.trace-table :is(th, td)) {
+    padding: 0.375rem;
+    border-block-end: 1px solid var(--rule);
+    text-align: start;
   }
 
   .trace-player [data-player-state] {

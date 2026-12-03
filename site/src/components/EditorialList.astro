@@ -9,7 +9,9 @@ const { entries } = Astro.props;
 <ul>
   {entries.map(({ href, title, summary }) => (
     <li>
-      <a href={href}>{title}</a>
+      <a class="portfolio-link" href={href}>
+        <span class="portfolio-link-label">{title}</span>
+      </a>
       {summary && <p>{summary}</p>}
     </li>
   ))}
@@ -20,13 +22,13 @@ const { entries } = Astro.props;
     width: min(100%, 66ch);
     margin: 0;
     padding: 0;
-    border-block-start: 1px solid var(--rule);
+    border-block-start: var(--editorial-rule);
     list-style: none;
   }
 
   li {
     padding: 5px 0 12px;
-    border-block-end: 1px solid var(--rule);
+    border-block-end: var(--editorial-rule);
   }
 
   a {
@@ -34,5 +36,10 @@ const { entries } = Astro.props;
     min-height: var(--target);
     align-items: center;
     font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    max-width: 58ch;
   }
 </style>

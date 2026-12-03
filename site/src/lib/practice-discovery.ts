@@ -10,6 +10,30 @@ export type PracticeResult = Curriculum["problems"][number] & {
   route: string;
   lessonRevision: string;
 };
+export function practiceTopicLabel(slug: string) {
+  const label = slug.replaceAll("-", " ");
+  return label.startsWith("sql ")
+    ? `SQL${label.slice(3)}`
+    : label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+export function practicePatternEntries(problems: readonly PracticeResult[]) {
+  const firstLessons = new Map<string, PracticeResult>();
+  for (const problem of problems) {
+    for (const topic of problem.topics) {
+      if (!firstLessons.has(topic)) firstLessons.set(topic, problem);
+    }
+  }
+
+  return [...firstLessons]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([topic, { number, title, route }]) => ({
+      title: practiceTopicLabel(topic),
+      href: route,
+      summary: `${number}. ${title}`,
+    }));
+}
+
 type PathTarget = {
   id: string;
   number: number;

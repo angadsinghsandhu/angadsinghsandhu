@@ -3,6 +3,32 @@ export type EditorialLink = {
   href: string;
 };
 
+export const portfolioLinks = {
+  projects: { label: "Projects", href: "/projects/" },
+  interview: { label: "Interview", href: "/interview/" },
+  notes: { label: "Notes", href: "/library/" },
+  music: { label: "Music", href: "/music/" },
+  resume: { label: "Résumé", href: "/resume/" },
+  blog: { label: "Blog", href: "/blog/" },
+  movies: { label: "Movies", href: "/movies/" },
+  interesting: { label: "Interesting Stuff", href: "/interesting/" },
+} satisfies Record<string, EditorialLink>;
+
+export const primaryPortfolioLinks = [
+  portfolioLinks.projects,
+  portfolioLinks.interview,
+  portfolioLinks.notes,
+  portfolioLinks.resume,
+  portfolioLinks.blog,
+];
+
+export const menuPortfolioLinks = [
+  ...primaryPortfolioLinks,
+  portfolioLinks.music,
+  portfolioLinks.movies,
+  portfolioLinks.interesting,
+];
+
 type Publication = {
   status: "draft" | "approved";
 };
@@ -37,7 +63,9 @@ export const profile: {
   name: string;
   intro?: string;
   resume?: Resume;
-  links: readonly EditorialLink[];
+  links: readonly (EditorialLink & {
+    icon: "linkedin" | "medium" | "twitter" | "buymeacoffee";
+  })[];
 } = {
   name: "Angad Sandhu",
   intro:
@@ -74,10 +102,26 @@ export const profile: {
     ],
   },
   links: [
-    { label: "LinkedIn", href: "https://linkedin.com/in/angad-sandhu" },
-    { label: "Medium", href: "https://medium.com/@angadsandhu" },
-    { label: "Twitter", href: "https://twitter.com/angadsandhuwork" },
-    { label: "Buy Me a Coffee", href: "https://buymeacoffee.com/angadsandhu" },
+    {
+      icon: "linkedin",
+      label: "LinkedIn",
+      href: "https://linkedin.com/in/angad-sandhu",
+    },
+    {
+      icon: "medium",
+      label: "Medium",
+      href: "https://medium.com/@angadsandhu",
+    },
+    {
+      icon: "twitter",
+      label: "Twitter",
+      href: "https://twitter.com/angadsandhuwork",
+    },
+    {
+      icon: "buymeacoffee",
+      label: "Buy Me a Coffee",
+      href: "https://buymeacoffee.com/angadsandhu",
+    },
   ],
 };
 

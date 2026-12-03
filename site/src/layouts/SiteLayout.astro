@@ -5,6 +5,7 @@ import "@fontsource/ibm-plex-mono/latin-500.css";
 import "../styles/tokens.css";
 import PortfolioNav from "../components/PortfolioNav.astro";
 import { profile } from "../content/editorial";
+import socialSprite from "../assets/social.svg?url&no-inline";
 
 interface Props {
   title?: string;
@@ -14,12 +15,17 @@ interface Props {
 
 const {
   title,
-  description = "Portfolio of Angad Sandhu.",
+  description = "Software engineer working in machine learning and natural language processing. Explore projects, technical notes, and interview practice.",
   wide = false,
 } = Astro.props;
+const isHome = Astro.url.pathname === "/";
+const Stage = isHome ? "div" : Fragment;
 const canonical = Astro.site
   ? new URL(Astro.url.pathname, Astro.site).href
   : undefined;
+const pageTitle = title ? `${title} · ${profile.name}` : profile.name;
+const socialOrigin = Astro.site ?? new URL("https://angadsandhu.dev");
+const socialImage = new URL("/social-card.png", socialOrigin);
 ---
 
 <!doctype html>
@@ -30,40 +36,90 @@ const canonical = Astro.site
     <meta name="description" content={description} />
     <meta name="theme-color" content="#0d0d0f" />
     {canonical && <link rel="canonical" href={canonical} />}
-    <title>{title ? `${title} · ${profile.name}` : profile.name}</title>
+    <title>{pageTitle}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={profile.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta
+      property="og:url"
+      content={new URL(Astro.url.pathname, socialOrigin)}
+    />
+    <meta property="og:image" content={socialImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Angad Sandhu, software engineer. Cream and red lettering over a dark red pixel grid."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body>
-    <a class="skip-link" href="#main">
-      Skip to content
-    </a>
-    <header class="header" data-pagefind-ignore>
-      <div class="header-inner page-width">
-        <a class="brand" href="/" aria-label={profile.name}>
-          {profile.name}
-          <span aria-hidden="true">.</span>
-        </a>
-        <PortfolioNav />
-      </div>
-    </header>
-    <main
-      class:list={["main page-width", { "main--wide": wide }]}
-      id="main"
-      tabindex="-1"
-    >
-      <slot />
-    </main>
-    <footer id="contact" data-pagefind-ignore>
-      <div class="footer-inner page-width">
-        <span class="label">Find me online</span>
-        <ul aria-label="Public profiles">
-          {profile.links.map(({ href, label }) => (
-            <li>
-              <a href={href}>{label}</a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </footer>
+  <body class:list={[{ home: isHome }]}>
+    <Stage class={isHome ? "assembly-stage" : undefined}>
+      <a class="skip-link" href="#main">
+        Skip to content
+      </a>
+      <header class="header" data-pagefind-ignore>
+        <div class="header-inner page-width">
+          <a
+            class="brand portfolio-link"
+            href="/"
+            aria-label={`AS — ${profile.name}`}
+          >
+            <span
+              class="portfolio-link-label"
+              data-assembly-label
+              aria-hidden="true"
+            >
+              AS
+            </span>
+          </a>
+          <PortfolioNav />
+        </div>
+      </header>
+      <main
+        class:list={["main page-width", { "main--wide": wide }]}
+        id="main"
+        tabindex="-1"
+      >
+        <slot />
+      </main>
+      <footer id="contact" data-pagefind-ignore>
+        <div class="footer-inner page-width">
+          <h2 aria-label="Find me online">
+            <span data-assembly="footer-heading" aria-hidden="true">
+              Find me online
+            </span>
+          </h2>
+          <ul aria-label="Public profiles">
+            {profile.links.map(({ href, label, icon }) => (
+              <li>
+                <a class="portfolio-link" href={href} aria-label={label}>
+                  <svg
+                    class="social-icon"
+                    data-assembly-icon="social"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href={`${socialSprite}#${icon}`} />
+                  </svg>
+                  <span
+                    class="portfolio-link-label"
+                    data-assembly-label
+                    aria-hidden="true"
+                  >
+                    {label}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </footer>
+      <slot name="assembly-controls" />
+    </Stage>
   </body>
 </html>
 
@@ -88,14 +144,15 @@ const canonical = Astro.site
     transform: none;
   }
 
-  .header,
-  footer {
-    border-block-end: 1px solid var(--rule);
+  .header {
+    border-block-end: var(--editorial-rule);
   }
 
   .header-inner {
+    --header-height: 64px;
+    container-type: inline-size;
     display: flex;
-    min-height: 64px;
+    min-height: var(--header-height);
     align-items: center;
     justify-content: space-between;
     gap: 4px;
@@ -103,17 +160,14 @@ const canonical = Astro.site
 
   .brand {
     display: inline-flex;
-    min-height: var(--target);
+    min-block-size: var(--target);
+    min-inline-size: var(--target);
     align-items: center;
     color: var(--ink);
     font-weight: 700;
     letter-spacing: -0.04em;
     text-decoration: none;
     white-space: nowrap;
-  }
-
-  .brand span {
-    color: var(--accent);
   }
 
   .main {
@@ -127,24 +181,29 @@ const canonical = Astro.site
   }
 
   footer {
-    border-block-start: 1px solid var(--rule);
-    border-block-end: none;
+    container-type: inline-size;
+    border-block-start: var(--editorial-rule);
   }
 
   .footer-inner {
     display: flex;
-    min-height: 64px;
     flex-wrap: wrap;
     align-items: center;
-    gap: 2px 24px;
-    padding-block: 8px;
+    justify-content: space-between;
+    column-gap: 24px;
+    padding-block: var(--footer-space, clamp(14px, 2.2vw, 32px));
+  }
+
+  footer h2 {
+    font-size: 1rem;
+    font-weight: 650;
+    letter-spacing: 0;
   }
 
   footer ul {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0 13px;
+    gap: 0 clamp(18px, 2.3vw, 36px);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -152,9 +211,51 @@ const canonical = Astro.site
 
   footer a {
     display: inline-flex;
-    min-height: var(--target);
+    min-block-size: var(--target);
+    min-inline-size: var(--target);
     align-items: center;
+    gap: 8px;
     color: var(--muted);
-    font: 400 0.75rem/1.5 var(--mono);
+    font: 400 0.875rem/1.5 var(--mono);
+  }
+
+  footer a:is(:hover, :focus-visible) {
+    color: var(--ink);
+  }
+
+  @container (max-width: 42rem) {
+    .footer-inner {
+      column-gap: 0;
+    }
+
+    footer ul {
+      flex-wrap: nowrap;
+      gap: 0;
+    }
+
+    footer a {
+      justify-content: center;
+    }
+
+    footer .portfolio-link-label {
+      display: none;
+    }
+  }
+
+  @container (max-width: 19rem) {
+    .footer-inner {
+      justify-content: center;
+    }
+
+    footer h2 {
+      display: none;
+    }
+  }
+
+  .social-icon {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    fill: currentColor;
   }
 </style>

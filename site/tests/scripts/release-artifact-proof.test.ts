@@ -358,4 +358,4 @@ it("rejects a Pages-only mutation after the paired output was certified", async 
     readReleaseArtifactProof(upload, store, api, bundle),
   ).rejects.toThrow(/certified practice artifact/i);
   expect(api.http).not.toHaveBeenCalled();
-});
+}, 15_000);

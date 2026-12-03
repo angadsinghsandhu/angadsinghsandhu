@@ -11,4 +11,6 @@ test("Cloudflare Pages receives a root 404 page with recovery links", () => {
   expect(html).toMatch(/name="robots" content="noindex"/u);
   expect(html).toMatch(/href="\/"/u);
   expect(html).toMatch(/href="\/library\/"/u);
+  expect(html).toMatch(/href="\/practice\/leetcode\/"/u);
+  expect(html).toMatch(/:focus-visible/u);
 });

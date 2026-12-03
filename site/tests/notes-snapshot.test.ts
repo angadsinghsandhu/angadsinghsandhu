@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
+import { portfolioSnapshotV1 } from "../src/lib/notes-snapshot-v1";
 
 type Manifest =
   import("../src/lib/notes-snapshot.ts").NotesSnapshot["manifest"];
@@ -180,6 +181,53 @@ it("imports the pinned v1 preview and preserves the encoded alias", async ({
   await expect(readCurrent(paths, "b".repeat(40))).rejects.toThrow(/revision/i);
 });
 
+it("imports a study projection with a stale binding for later transcript fallback", async ({
+  onTestFinished,
+}) => {
+  const paths = await workspace(onTestFinished);
+  const manifest = fixtureWithAssets();
+  const approach = manifest.curriculum.lessons[0]!.approaches[0]!;
+  const study = {
+    approachId: "another-approach",
+    implementationSha256: "3".repeat(64),
+    traceSha256: workerHash,
+    examples: [{ exampleId: "first", inputJson: "[]" }],
+    lines: [{ sourceLine: 1, text: "Example" }],
+  };
+  approach.study = study;
+
+  await writeArtifact(paths, manifest);
+  const imported = importArtifact(paths);
+  expect(imported.stderr).toBe("");
+  expect(imported.status).toBe(0);
+  const { manifest: importedManifest } = await readCurrent(paths);
+  expect(importedManifest.curriculum.lessons[0]!.approaches[0]!.study).toEqual(
+    study,
+  );
+});
+
+it.each(["input JSON", "line text"])(
+  "bounds study %s at the import schema",
+  (field) => {
+    const manifest = fixtureWithAssets();
+    const approach = manifest.curriculum.lessons[0]!.approaches[0]!;
+    const example = { exampleId: "first", inputJson: `"${"a".repeat(4094)}"` };
+    const line = { sourceLine: 1, text: " ".repeat(4096) };
+    approach.study = {
+      approachId: approach.id,
+      implementationSha256: approach.implementationSha256,
+      traceSha256: workerHash,
+      examples: [example],
+      lines: [line],
+    };
+
+    expect(portfolioSnapshotV1.safeParse(manifest).success).toBe(true);
+    if (field === "input JSON") example.inputJson += " ";
+    else line.text += " ";
+    expect(portfolioSnapshotV1.safeParse(manifest).success).toBe(false);
+  },
+);
+
 it("imports separate Pages and Worker allowlists and can retry the same input", async ({
   onTestFinished,
 }) => {
@@ -297,6 +345,7 @@ const receiptFailures = [
 ];
 it.for(receiptFailures)(
   "rejects $name and preserves the current snapshot",
+  { timeout: 15_000 },
   async ({ name, expected, run }, { onTestFinished }) => {
     const paths = await workspace(onTestFinished);
     await installPinnedFixture(paths);

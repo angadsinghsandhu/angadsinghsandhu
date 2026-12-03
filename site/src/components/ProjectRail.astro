@@ -1,0 +1,156 @@
+---
+import type { Project } from "../content/editorial";
+import ProjectEntry from "./ProjectEntry.astro";
+interface Props {
+  projects: readonly Project[];
+}
+const { projects } = Astro.props;
+const rows = [
+  ...projects,
+  ...Array.from({ length: projects.length > 1 ? 6 : 0 }, (_, index) => ({
+    title: `Project slot ${index + 1}`,
+    summary: "Details to come.",
+  })),
+];
+---
+
+<nav
+  class="rail"
+  data-project-rail
+  data-repeat={projects.length > 1 || undefined}
+  aria-label="Project index"
+>
+  <h2 id="portfolio">
+    <a class="portfolio-link" href="/projects/" aria-label="Projects">
+      <span class="portfolio-link-label" data-assembly="projects-heading">
+        Projects
+      </span>
+    </a>
+  </h2>
+  {projects.length ? (
+    <div class="window">
+      <div class="track">
+        <ul>
+          {rows.map((project) => (
+            <ProjectEntry project={project} rail />
+          ))}
+        </ul>
+        {projects.length > 1 && (
+          <ul class="copy" aria-hidden="true">
+            {rows.map((project) => (
+              <ProjectEntry project={project} copy />
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  ) : (
+    <p>No projects published yet.</p>
+  )}
+</nav>
+<style>
+  .rail {
+    min-width: 0;
+  }
+  h2 {
+    font: 500 clamp(1rem, 1.35vw, 1.2rem)/1.3 var(--mono);
+    letter-spacing: 0;
+  }
+  h2 a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .copy {
+    display: none;
+  }
+  @media (min-width: 841px) {
+    h2 a {
+      align-items: flex-start;
+    }
+  }
+  @media (min-width: 841px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .rail[data-repeat]:is([data-assembling], [data-loop-ready]) {
+      display: flex;
+      flex-direction: column;
+      contain: size;
+    }
+    .rail[data-repeat]:is([data-assembling], [data-loop-ready]) .window {
+      min-block-size: 0;
+      overflow: clip;
+    }
+    .rail[data-repeat][data-writing-rows] .window {
+      overflow: hidden;
+    }
+    .rail[data-repeat][data-loop-ready]:not(:focus-within) .window {
+      mask-image: linear-gradient(
+        transparent,
+        black 14px,
+        black calc(100% - 20px),
+        transparent
+      );
+    }
+    .rail[data-repeat][data-loop-ready] .track {
+      position: relative;
+      animation: project-loop 36s linear infinite;
+    }
+    .rail[data-loop-ready] .copy {
+      display: block;
+      position: absolute;
+      inset: 100% 0 auto;
+    }
+    .rail[data-loop-ready] :global(.entry--placeholder) {
+      display: block;
+    }
+    .rail:is(:hover, :focus-within) .track {
+      animation-play-state: paused !important;
+    }
+    .rail[data-loop-ready]:focus-within ul:first-child {
+      translate: 0 var(--focus-offset, 0px);
+      position: relative;
+      z-index: 1;
+      background: var(--obsidian);
+    }
+    @keyframes project-loop {
+      to {
+        transform: translateY(-100%);
+      }
+    }
+  }
+</style>
+<script>
+  document
+    .querySelectorAll<HTMLElement>("[data-project-rail]")
+    .forEach((rail) => {
+      function keepFocusedRowVisible() {
+        rail.style.removeProperty("--focus-offset");
+        const row = document.activeElement?.closest("li");
+        const view = rail.querySelector(".window");
+        if (
+          !row ||
+          !rail.contains(row) ||
+          !view ||
+          getComputedStyle(view).overflow !== "clip"
+        )
+          return;
+        requestAnimationFrame(() => {
+          if (!row.contains(document.activeElement)) return;
+          const bounds = view.getBoundingClientRect();
+          const item = row.getBoundingClientRect();
+          const offset =
+            Math.max(bounds.top - item.top, 0) +
+            Math.min(bounds.bottom - item.bottom, 0);
+          rail.style.setProperty("--focus-offset", `${offset}px`);
+        });
+      }
+      rail.addEventListener("focusin", keepFocusedRowVisible);
+      new MutationObserver(keepFocusedRowVisible).observe(rail, {
+        attributeFilter: ["data-loop-ready"],
+      });
+    });
+</script>

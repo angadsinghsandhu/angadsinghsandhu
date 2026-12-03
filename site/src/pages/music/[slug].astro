@@ -25,7 +25,7 @@ const { title, summary, cover, embedUrl, providers, tracks, credits } =
       <a class="label" href="/music/">
         Music
       </a>
-      <h1>{title}</h1>
+      <h1 class="editorial-title">{title}</h1>
       <p>{summary}</p>
     </header>
     {cover && <img src={cover.src} alt={cover.alt} width="600" height="600" />}
@@ -91,6 +91,8 @@ const { title, summary, cover, embedUrl, providers, tracks, credits } =
 
   header {
     grid-area: header;
+    border-block: var(--editorial-rule);
+    padding-block: 0.75rem;
   }
 
   .label {
@@ -155,7 +157,8 @@ const { title, summary, cover, embedUrl, providers, tracks, credits } =
 
   dl {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: 4px 12px;
     margin-inline: 12px;
   }
