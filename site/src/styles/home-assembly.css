@@ -172,7 +172,9 @@
 }
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .home:not([data-assembly-ready]) .assembly-intro {
+  :root:not([data-skip-home-assembly])
+    .home:not([data-assembly-ready])
+    .assembly-intro {
     display: grid;
     animation: assembly-intro-fallback 2s steps(1, end) forwards;
   }

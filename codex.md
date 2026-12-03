@@ -5,3 +5,4 @@
 - When eliminating homepage dead space, measure both sides of the footer. Let the desktop spread absorb available height while the footer follows it with bounded spacing.
 - Let the project rail viewport grow on tall screens. Keep its rows at their natural height and add entries to the loop to increase density.
 - Keep the homepage entrance on an elapsed-time clock. Asset failures must reveal the usable page, and the carousel handoff must preserve any focused row.
+- Match standalone icon artwork to the brand color token and inspect generated icon sizes for clipping or duplicate marks.

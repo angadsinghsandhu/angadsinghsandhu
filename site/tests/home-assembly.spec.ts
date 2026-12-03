@@ -224,3 +224,62 @@ test("the splash reveals each dot before an already-loaded page assembles", asyn
   await page.clock.runFor(1200);
   await expect(splash).toBeHidden();
 });
+
+test("the homepage plays on first open and reload, and skips the entrance on return", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1374, height: 916 });
+  const splash = page.getByText("Building the future...");
+  const complete = page.locator("body");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(splash).toBeVisible();
+  await expect(complete).toHaveAttribute("data-assembly-complete", "", {
+    timeout: 12000,
+  });
+  await page
+    .getByRole("navigation", { name: "Portfolio" })
+    .getByRole("link", { name: "Projects" })
+    .click();
+
+  const { promise: resume, resolve } = Promise.withResolvers<void>();
+  const assemblyModule = "**/HomeAssembly.astro_astro_type_script*.js";
+  await page.route(
+    assemblyModule,
+    async (route) => {
+      await resume;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  try {
+    await page
+      .getByRole("banner")
+      .getByRole("link", { name: "AS — Angad Sandhu" })
+      .click({ noWaitAfter: true });
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator("#nameplate")).toHaveText(/Angad\s+Sandhu/);
+    await expect(splash).toHaveCount(1);
+    expect(await splash.isVisible()).toBe(false);
+  } finally {
+    resolve();
+  }
+  await expect(complete).toHaveAttribute("data-assembly-complete", "");
+  await expect(page.locator("[data-project-rail]")).toHaveAttribute(
+    "data-loop-ready",
+    "",
+  );
+  await expect(page.locator("[data-cover-media] img")).toHaveAttribute(
+    "src",
+    /\.gif$/,
+  );
+
+  await page
+    .getByRole("navigation", { name: "Portfolio" })
+    .getByRole("link", { name: "Projects" })
+    .click();
+  await page.goBack({ waitUntil: "domcontentloaded" });
+  await expect(splash).toBeHidden();
+  await expect(complete).toHaveAttribute("data-assembly-complete", "");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(splash).toBeVisible();
+});
