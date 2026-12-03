@@ -15,6 +15,11 @@ test("the homepage waits for artwork and builds itself without scrolling", async
     await expect(opening).toBeVisible();
     await expect(opening).toHaveCSS("font-style", "italic");
     await expect(page.locator("main")).toBeHidden();
+    await expect(opening.locator("[data-splash-dot]").last()).toHaveCSS(
+      "opacity",
+      "1",
+    );
+    await expect(page.locator("main")).toBeHidden();
   } finally {
     resolve();
   }
@@ -180,4 +185,42 @@ test("reduced motion shows the complete poster and still image immediately", asy
     /\.webp$/,
   );
   await expect(page.locator(".assembly-agent:visible")).toHaveCount(0);
+});
+
+test("the splash reveals each dot before an already-loaded page assembles", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const splash = page.getByRole("status");
+  const dots = splash.locator("[data-splash-dot]");
+  await expect(splash).toBeVisible();
+  await expect(dots).toHaveCount(3);
+  const time = await splash.evaluate((element) => {
+    const dot = element.querySelector("[data-splash-dot]")!;
+    return Number(dot.getAnimations()[0]!.currentTime);
+  });
+  for (const [at, visible] of [
+    [250, 0],
+    [750, 1],
+    [1250, 2],
+    [1530, 3],
+  ]) {
+    const opacities = await dots.evaluateAll(
+      (elements, elapsed) =>
+        elements.map((element) => {
+          element.getAnimations()[0]!.currentTime = elapsed;
+          return getComputedStyle(element).opacity;
+        }),
+      at,
+    );
+    expect(opacities.filter((opacity) => opacity === "1")).toHaveLength(
+      visible!,
+    );
+  }
+  await page.clock.runFor(Math.max(0, 1400 - time));
+  await expect(splash).toBeVisible();
+  await expect(page.locator("main")).toBeHidden();
+  await page.clock.runFor(1200);
+  await expect(splash).toBeHidden();
 });

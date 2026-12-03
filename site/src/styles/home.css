@@ -123,7 +123,7 @@
     transform: scale(1.18);
   }
   @media (hover: hover) and (pointer: fine) {
-    .home .cover .diagonal-arrow:hover {
+    .home .cover strong:hover .diagonal-arrow {
       transform: scale(1.18);
     }
   }

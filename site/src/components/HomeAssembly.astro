@@ -4,7 +4,14 @@ import "../styles/home-assembly.css";
 
 <div class="assembly-intro" data-pagefind-ignore>
   <div class="assembly-intro-art" aria-hidden="true"></div>
-  <p role="status">Building the future...</p>
+  <p role="status">
+    Building the future
+    {[1, 2, 3].map((dot) => (
+      <span data-splash-dot style={`--dot-delay: ${dot * 500}ms`}>
+        .
+      </span>
+    ))}
+  </p>
 </div>
 <script>
   import { initializeAssembly } from "../client/home/assembly";
