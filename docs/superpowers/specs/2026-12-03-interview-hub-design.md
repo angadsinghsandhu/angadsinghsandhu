@@ -1,6 +1,6 @@
 # Interview hub redesign
 
-Written December 3, 2026. The visual direction was selected in conversation. This document is ready for owner review.
+Written December 3, 2026. Angad approved this design and both launch decisions. See the [implementation plan](../plans/2026-12-03-interview-hub.md).
 
 ## What visitors can do
 
@@ -28,7 +28,7 @@ On phones use the shared AS + Menu header, then three compact stacked rows in th
 
 Use the first concept for the existing /practice/leetcode/ destination. The dominant surface is the selected study set. Patterns groups matching published lessons by technique. Tree provides a suggested topic order with selectable nodes that expose matching lesson links. The screenshot’s edges are illustrative. Derive dependency edges from reviewed study data, validate endpoints and cycles, and distinguish suggested sequence from a strict prerequisite. Use the same lesson IDs and set selection in both views.
 
-Proposed first-release rule: default to all published lessons. NeetCode 150 and 250 are intended set choices. Expose each named set when a reviewed, attributed membership list is available. Keep membership separate from local lesson availability. Give counts for available lessons and link only to published local readers. Do not infer membership from lesson titles or reconstruct a third-party curriculum from these PNGs.
+Approved first-release rule: default to all published lessons. NeetCode 150 and 250 are intended set choices. Expose each named set when a reviewed, attributed membership list is available. Keep membership separate from local lesson availability. Give counts for available lessons and link only to published local readers. Do not infer membership from lesson titles or reconstruct a third-party curriculum from these PNGs.
 
 Preserve existing search, topic, difficulty and company filters, private progress, published reader links, study paths, and useful query parameters. A view switch retains compatible filters and set selection. Browser back and shared URLs restore the chosen view. On small screens the tree may become a nested topic list showing the same relationships. Render working lesson links and a pattern list in the initial HTML.
 
@@ -53,7 +53,7 @@ Use the existing static Astro site and prepared catalog. At the inspected Scope 
 - Preserve legacy routes and fragments including the existing interview-patterns fragment with a useful destination. Check combined and shell-only builds, profile README fingerprint and the 500-physical-line limit on non-test text files.
 - Use the current deployed branch as implementation baseline. Exact breakpoints, static illustration technique, and module boundaries are builder decisions. Artwork is design evidence, not a runtime asset or production source of lesson data.
 
-## Proposed launch decisions for owner sign-off
+## Approved launch decisions
 
 1. Tree always has an entry point. Use existing reviewed topic-to-lesson membership for a two-level topic → lesson tree at launch. In this mode a connector means “contains.” Add topic-to-topic study-order edges only when independently reviewed sequences exist, and label that relationship explicitly. An empty catalog shows the existing empty state.
 2. Treat all three role pages and at least one original question with discussion points for each role as acceptance criteria for the complete overhaul. The implementation agent drafts missing material, a reviewer checks that resource links support each stated outcome, and Angad approves new curriculum before publication. Development previews can show incomplete sections. Keep the current public experience until the complete hub is ready.
