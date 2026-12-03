@@ -1,0 +1,33 @@
+---
+import type { groupPracticeLessons } from "../../lib/practice-discovery";
+
+interface Props {
+  groups: ReturnType<typeof groupPracticeLessons>;
+  tree?: boolean;
+}
+const { groups, tree = false } = Astro.props;
+const Topic = tree ? "details" : "section";
+const Label = tree ? "summary" : "h3";
+---
+
+<ul
+  class:list={["practice-topics", { "practice-topics--tree": tree }]}
+  role="list"
+>
+  {groups.map(({ label, lessons }) => (
+    <li data-practice-group>
+      <Topic>
+        <Label>{label}</Label>
+        <ul role="list">
+          {lessons.map(({ id, number, title, route }) => (
+            <li data-lesson-id={id}>
+              <a class="portfolio-link" href={route}>
+                {number}. {title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Topic>
+    </li>
+  ))}
+</ul>

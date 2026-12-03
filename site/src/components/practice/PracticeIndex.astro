@@ -1,17 +1,21 @@
 ---
 import {
+  groupPracticeLessons,
   practicePatternEntries,
   practiceTopicLabel,
+  selectPracticeLessons,
   type PracticeResult,
 } from "../../lib/practice-discovery";
 import EditorialList from "../EditorialList.astro";
 import "../../styles/practice.css";
 import OwnerProgress from "./OwnerProgress.astro";
+import PracticeTopicTree from "./PracticeTopicTree.astro";
 
 interface Props {
   problems: PracticeResult[];
 }
-const { problems } = Astro.props;
+const { problems, available } = selectPracticeLessons(Astro.props.problems);
+const groups = groupPracticeLessons(problems);
 const patterns = practicePatternEntries(problems);
 const topics = [...new Set(problems.flatMap(({ topics }) => topics))].sort();
 const companies = [
@@ -25,16 +29,43 @@ const companies = [
 ].sort((a, b) => a[1].localeCompare(b[1]));
 ---
 
-<section class="practice-page" data-practice-discovery data-pagefind-ignore>
-  <header class="practice-heading">
-    <h1 class="editorial-title">LeetCode practice</h1>
+<section
+  class="practice-page practice-discovery"
+  data-practice-discovery
+  data-pagefind-ignore
+>
+  <header class="practice-heading practice-discovery-heading">
+    <p class="practice-masthead">Interview</p>
+    <div class="practice-leetcode-heading">
+      <h1 class="editorial-title">LeetCode practice</h1>
+      <div class="practice-set">
+        <span>Study set</span>
+        <strong>All published lessons</strong>
+      </div>
+      <nav class="practice-view-links" aria-label="Lesson view">
+        <a
+          href="?view=patterns#practice-patterns"
+          data-practice-switch="patterns"
+        >
+          Patterns
+        </a>
+        <a href="?view=tree#practice-tree" data-practice-switch="tree">
+          Tree
+        </a>
+      </nav>
+    </div>
   </header>
   <nav class="practice-nav" aria-label="Practice">
     <a href="/practice/paths/">Study paths</a>
     <OwnerProgress />
   </nav>
-  {problems.length === 0 ? (
-    <p>No verified LeetCode lessons are available yet.</p>
+
+  {available === 0 ? (
+    <div id="practice-tree">
+      <p id="practice-patterns">
+        No verified LeetCode lessons are available yet.
+      </p>
+    </div>
   ) : (
     <>
       <form hidden aria-label="Filter lessons">
@@ -75,15 +106,30 @@ const companies = [
         <button type="submit" class="action action--primary">
           Filter
         </button>
-        <a href="/practice/leetcode/" class="action">
+        <a href="/practice/leetcode/" class="action" data-clear-practice>
           Clear filters
         </a>
       </form>
       <p role="status" data-filter-status>
-        {problems.length} verified{" "}
-        {problems.length === 1 ? "lesson" : "lessons"}
+        {available} verified {available === 1 ? "lesson" : "lessons"}
       </p>
+      <section id="practice-tree" aria-labelledby="practice-tree-heading">
+        <h2 id="practice-tree-heading">Lesson tree</h2>
+        <p>Expand a topic to see the lessons it contains.</p>
+        <PracticeTopicTree {groups} tree />
+        <a href="#matching-lessons">Matching lessons and progress</a>
+      </section>
+      <section aria-labelledby="practice-patterns" data-practice-patterns>
+        <h2 id="practice-patterns">Practice by pattern</h2>
+        <div data-practice-shortcuts>
+          <EditorialList entries={patterns} />
+        </div>
+        <div data-practice-groups hidden>
+          <PracticeTopicTree {groups} />
+        </div>
+      </section>
       <ul
+        id="matching-lessons"
         class="practice-rows practice-results"
         role="list"
         aria-label="Matching lessons"
@@ -136,12 +182,6 @@ const companies = [
           ),
         )}
       </ul>
-      {patterns.length > 0 && (
-        <section aria-labelledby="practice-patterns">
-          <h2 id="practice-patterns">Practice by pattern</h2>
-          <EditorialList entries={patterns} />
-        </section>
-      )}
     </>
   )}
 </section>

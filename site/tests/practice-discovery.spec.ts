@@ -52,7 +52,7 @@ function manifest(): PortfolioSnapshotV1 {
         {
           ...problem(20, "Valid Parentheses", "valid-parentheses"),
           difficulty: "medium",
-          topics: ["stack"],
+          topics: ["hash-table", "stack"],
           companies: [],
         },
       ],
@@ -150,6 +150,7 @@ test("practice discovery preserves filters and exposes the study sequence withou
       env: {
         ...process.env,
         ASTRO_TELEMETRY_DISABLED: "1",
+        PORTFOLIO_PRIVATE_PROGRESS_ENABLED: "true",
         PORTFOLIO_ORIGIN: "https://portfolio-preview.example",
         PORTFOLIO_NOTES_BUILD_RECEIPT: JSON.stringify({
           mode: data.mode,
@@ -194,6 +195,76 @@ test("practice discovery preserves filters and exposes the study sequence withou
       await page.goBack();
       await expect(resultList.getByRole("link")).toHaveText("1. Two Sum");
 
+      await expect(page.locator("[data-practice-groups]")).toBeVisible();
+      const filters =
+        "q=%2320&topic=stack&difficulty=medium&company=unknown&set=all&from=interview";
+      await page.goto(
+        `${address}/practice/leetcode/?${filters}#practice-patterns`,
+      );
+      await expect(
+        page.getByRole("link", { name: "Patterns", exact: true }),
+      ).toHaveAttribute("aria-current", "true");
+      await page.getByRole("link", { name: "Tree", exact: true }).click();
+      await expect(page).toHaveURL(
+        `${address}/practice/leetcode/?${filters}&view=tree#practice-patterns`,
+      );
+      await page.reload();
+      const tree = page.getByRole("region", { name: "Lesson tree" });
+      await expect(tree).toBeVisible();
+      await expect(tree.getByText("Hash table", { exact: true })).toBeVisible();
+      await tree.getByText("Hash table", { exact: true }).click();
+      await tree.getByText("Stack", { exact: true }).click();
+      const ids = await tree
+        .locator("[data-lesson-id]:visible")
+        .evaluateAll((items) =>
+          items.map((item) => item.getAttribute("data-lesson-id")),
+        );
+      expect(ids).toEqual(["leetcode:20", "leetcode:20"]);
+      await expect(page.locator("[data-filter-status]")).toHaveText(
+        `${new Set(ids).size} matching lesson`,
+      );
+      const progressEntry = tree.getByRole("link", {
+        name: "Matching lessons and progress",
+      });
+      await expect(progressEntry).toHaveAttribute("href", "#matching-lessons");
+      await expect(
+        page.locator(
+          '[data-owner-progress-item][data-problem-id="leetcode:20"]',
+        ),
+      ).toHaveCount(1);
+      for (const width of [1440, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+          `Tree width at ${width}px`,
+        ).toBeLessThanOrEqual(width);
+      }
+      const zoom = await page.addStyleTag({
+        content: "html { font-size: 200%; }",
+      });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(320);
+      await zoom.evaluate((style) => style.parentNode?.removeChild(style));
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.goBack();
+      await expect(tree).toBeHidden();
+      await expect(page.getByLabel("Number or title")).toHaveValue("#20");
+      await expect(
+        page.getByText("All published lessons", { exact: true }),
+      ).toBeVisible();
+      await page.goto(`${address}/practice/leetcode/?view=tree&set=unreviewed`);
+      await expect(tree).toBeVisible();
+      await expect(page.locator("[data-filter-status]")).toHaveText(
+        "2 matching lessons",
+      );
+      await page.getByLabel("Number or title").fill("no-such-lesson");
+      await page.getByRole("button", { name: "Filter", exact: true }).click();
+      await expect(page.locator("[data-filter-status]")).toHaveText(
+        "No lessons match these filters.",
+      );
+      await expect(tree.locator("summary:visible")).toHaveCount(0);
+
       const noScript = await browser.newContext({ javaScriptEnabled: false });
       try {
         const fallback = await noScript.newPage();
@@ -217,6 +288,16 @@ test("practice discovery preserves filters and exposes the study sequence withou
             .getByRole("list", { name: "Matching lessons" })
             .getByRole("link"),
         ).toHaveCount(2);
+        await fallback.getByRole("link", { name: "Tree", exact: true }).click();
+        const fallbackTree = fallback.getByRole("region", {
+          name: "Lesson tree",
+        });
+        await expect(fallbackTree).toBeVisible();
+        await fallbackTree.getByText("Stack", { exact: true }).click();
+        await fallbackTree
+          .getByRole("link", { name: "20. Valid Parentheses" })
+          .click();
+        await expect(fallback).toHaveURL(/practice\/leetcode\/20\/$/u);
         await fallback.goto(address + originalRoute);
         await fallback
           .getByRole("link", { name: "Practice 1. Two Sum" })
