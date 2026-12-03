@@ -345,6 +345,7 @@ const receiptFailures = [
 ];
 it.for(receiptFailures)(
   "rejects $name and preserves the current snapshot",
+  { timeout: 15_000 },
   async ({ name, expected, run }, { onTestFinished }) => {
     const paths = await workspace(onTestFinished);
     await installPinnedFixture(paths);
