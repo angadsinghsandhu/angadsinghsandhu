@@ -137,7 +137,10 @@ describe("published practice lessons", () => {
       problemIds: new Set(["leetcode:2", "leetcode:3"]),
     };
 
-    const selected = selectPracticeLessons(problems, membership);
+    const selected = selectPracticeLessons(
+      [...problems, problems[1]!],
+      membership,
+    );
     expect(selected.membership).toEqual(membership);
     expect(selected.available).toBe(1);
     expect(
@@ -145,6 +148,12 @@ describe("published practice lessons", () => {
         lessons.map(({ route }) => route),
       ),
     ).toEqual(["/practice/leetcode/2/", "/practice/leetcode/2/"]);
+    expect(
+      selectPracticeLessons(problems, {
+        ...membership,
+        problemIds: new Set(["leetcode:3"]),
+      }),
+    ).toMatchObject({ available: 0, problems: [] });
   });
 
   it("returns empty groups and a zero count for an empty snapshot", () => {
