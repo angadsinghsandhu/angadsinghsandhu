@@ -68,3 +68,14 @@ The desktop profile is centered. Both desktop sizes retained compact rows, six n
 ## Review results
 
 Chromium verified deferred artwork, an automatic entrance with zero desktop scroll, the shared choreography, natural mobile scrolling after completion, the keyboard skip link, and carousel focus at the automatic handoff. Missing modules or unavailable artwork leave the poster usable. The standalone gate passed.
+
+# Portfolio brand polish
+
+- [x] Pin the splash timing, résumé destination, compact footer, menu, and share metadata in browser tests.
+- [x] Refine the shared header and footer, the splash timeline, and the homepage feature link.
+- [x] Render the site mark and share card using the homepage palette and artwork.
+- [x] Run the standalone Portfolio gate and inspect desktop and narrow previews.
+
+## Review results
+
+Chromium verified the staged dots with fast and deferred assets, the Résumé link and arrow, the one-row social footer at 320 px, and keyboard menu dismissal. The shared navbar reflows at 320 px with doubled text. The standalone gate passed 627 Vitest and 52 browser checks.

@@ -124,6 +124,7 @@ export function initializeAssembly() {
   let started: number | undefined;
   let complete = false;
   let loadingDeadline = 0;
+  let minimumSplash = 0;
 
   function setOpening(opening: boolean) {
     body.toggleAttribute("data-opening", opening);
@@ -320,6 +321,7 @@ export function initializeAssembly() {
   function finish() {
     cancelAnimationFrame(frame);
     clearTimeout(loadingDeadline);
+    clearTimeout(minimumSplash);
     complete = true;
     render(1);
     setOpening(false);
@@ -360,13 +362,15 @@ export function initializeAssembly() {
   const deadline = new Promise<void>((resolve) => {
     loadingDeadline = window.setTimeout(resolve, 2400);
   });
-  void Promise.race([
-    Promise.allSettled([
-      ...assets,
-      ...images.map((image) => Promise.resolve().then(() => image?.decode?.())),
-    ]),
-    deadline,
-  ]).then(() => {
+  const ready = Promise.allSettled([
+    ...assets,
+    ...images.map((image) => Promise.resolve().then(() => image?.decode?.())),
+  ]);
+  const splash = new Promise<void>((resolve) => {
+    // Give the third dot a painted frame before handing off to the swarm.
+    minimumSplash = window.setTimeout(resolve, 1600);
+  });
+  void Promise.all([splash, Promise.race([ready, deadline])]).then(() => {
     clearTimeout(loadingDeadline);
     if (!complete) {
       gifReady = artwork.complete && artwork.naturalWidth > 0;

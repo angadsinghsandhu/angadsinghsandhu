@@ -4,7 +4,7 @@ import still from "../assets/pulse-still.webp";
 import HomeAssembly from "../components/HomeAssembly.astro";
 import ProjectRail from "../components/ProjectRail.astro";
 import { publishedProjects } from "../content/catalog";
-import { profile } from "../content/editorial";
+import { portfolioLinks, profile } from "../content/editorial";
 import SiteLayout from "../layouts/SiteLayout.astro";
 import "../styles/home.css";
 
@@ -13,6 +13,7 @@ const featured = publishedProjects.find(
 );
 const rail = publishedProjects.filter((project) => project !== featured);
 if (featured) rail.push(featured);
+const resume = portfolioLinks.resume;
 ---
 
 <SiteLayout wide>
@@ -24,37 +25,31 @@ if (featured) rail.push(featured);
       </span>
     </h1>
     <div class="spread">
-      {featured && (
-        <section class="feature" aria-label="Featured project">
-          <a
-            class="cover"
-            href={`/projects/${featured.slug}/`}
-            aria-label={featured.title}
-          >
-            <div data-cover-media data-gif-src={pulse}>
-              <img
-                src={still.src}
-                width={still.width}
-                height={still.height}
-                alt=""
-                fetchpriority="high"
-              />
-            </div>
-            <strong>
-              <span data-assembly="cover-title">{featured.title}</span>
-              <svg
-                class="diagonal-arrow"
-                data-assembly-icon="cover"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path d="M1.5 22.5 22.5 1.5 M4.5 1.5h18v18" pathLength="1" />
-              </svg>
-            </strong>
-          </a>
-        </section>
-      )}
+      <section class="feature" aria-label="Featured link">
+        <a class="cover" href={resume.href} aria-label={resume.label}>
+          <div data-cover-media data-gif-src={pulse}>
+            <img
+              src={still.src}
+              width={still.width}
+              height={still.height}
+              alt=""
+              fetchpriority="high"
+            />
+          </div>
+          <strong>
+            <span data-assembly="cover-title">{resume.label}</span>
+            <svg
+              class="diagonal-arrow"
+              data-assembly-icon="cover"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M1.5 22.5 22.5 1.5 M4.5 1.5h18v18" pathLength="1" />
+            </svg>
+          </strong>
+        </a>
+      </section>
       <div id="about">
         <h2 aria-label="Software engineer.">
           <span data-assembly="profile-heading">

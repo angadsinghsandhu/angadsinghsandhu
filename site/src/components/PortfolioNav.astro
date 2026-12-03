@@ -24,7 +24,7 @@ const pathname = Astro.url.pathname.replace(/\/index\.html$/u, "/");
       </span>
     </a>
   ))}
-  <details>
+  <details data-portfolio-menu>
     <summary aria-label="Menu">
       <span
         class="menu-marker"
@@ -59,21 +59,34 @@ const pathname = Astro.url.pathname.replace(/\/index\.html$/u, "/");
   </details>
 </nav>
 
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>(
+    "[data-portfolio-menu]",
+  );
+  menu?.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !menu.open) return;
+    event.preventDefault();
+    menu.open = false;
+    menu.querySelector("summary")?.focus();
+  });
+</script>
+
 <style>
   nav {
     display: flex;
     align-items: center;
     margin-inline-start: auto;
-    gap: 3px;
-    font-size: 0.94rem;
+    gap: 2px;
+    font: 500 0.875rem/1.25 var(--font);
   }
 
   .nav-link,
   summary {
     min-block-size: var(--target);
     min-inline-size: var(--target);
-    padding: 10px 9px;
-    color: var(--ink);
+    padding: 0 clamp(8px, 1vw, 14px);
+    border-radius: 8px;
+    color: var(--muted);
     line-height: 1.5;
     text-decoration: none;
     white-space: nowrap;
@@ -85,7 +98,10 @@ const pathname = Astro.url.pathname.replace(/\/index\.html$/u, "/");
   summary {
     display: flex;
     align-items: center;
-    gap: 0.55em;
+    gap: 8px;
+    background: var(--graphite);
+    box-shadow: inset 0 0 0 1px var(--rule);
+    color: var(--ink);
     list-style: none;
   }
 
@@ -98,18 +114,32 @@ const pathname = Astro.url.pathname.replace(/\/index\.html$/u, "/");
   }
 
   .menu-marker {
-    width: 0.6em;
-    height: 0.7em;
-    background: currentColor;
-    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    display: grid;
+    inline-size: 16px;
+    block-size: 12px;
+    align-content: center;
+    gap: 4px;
+    color: var(--accent);
+  }
+
+  .menu-marker::before,
+  .menu-marker::after {
+    content: "";
+    border-block-start: 1.5px solid currentColor;
+  }
+
+  .menu-marker::after {
+    inline-size: 70%;
+    justify-self: end;
   }
 
   details[open] .menu-marker {
-    rotate: 90deg;
+    rotate: -45deg;
   }
 
   .nav-link {
-    display: block;
+    display: flex;
+    align-items: center;
   }
 
   [aria-current="page"],
@@ -127,11 +157,13 @@ const pathname = Astro.url.pathname.replace(/\/index\.html$/u, "/");
     right: 0;
     z-index: 3;
     width: max-content;
-    min-width: 168px;
+    min-width: min(13rem, calc(100vw - 36px));
     max-width: calc(100vw - 36px);
-    margin: 5px 0 0;
-    padding: 4px;
-    border: 1px solid var(--rule);
+    margin: 8px 0 0;
+    padding: 6px;
+    border: var(--editorial-rule);
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
     background: var(--graphite);
     list-style: none;
   }

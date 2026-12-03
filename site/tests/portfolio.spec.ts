@@ -71,6 +71,12 @@ test("the desktop menu has a stable name and avoids a second Projects link", asy
   await expect(
     navigation.getByRole("link", { name: "Projects", exact: true }),
   ).toHaveCount(1);
+  await navigation.getByRole("link", { name: "Résumé", exact: true }).focus();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await expect(
+    navigation.getByRole("link", { name: "Résumé", exact: true }),
+  ).toBeHidden();
 });
 
 test("shared navigation follows the editorial destinations without JavaScript", async ({
@@ -205,7 +211,7 @@ test("home exposes featured artwork and actions with reduced motion and JavaScri
     page.getByRole("heading", { level: 1, name: "Angad Sandhu" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Featured project" }).locator("img"),
+    page.getByRole("region", { name: "Featured link" }).locator("img"),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "More about me" })).toBeVisible();
   await expect(
@@ -421,13 +427,66 @@ test("the fixture release fetches and plays media only on request", async ({
   await expect(page.locator("iframe")).toHaveCount(0);
 });
 
-test("home features a published project alongside the personal introduction", async ({
+test("home features the résumé alongside the personal introduction", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const feature = page.getByRole("region", { name: "Featured project" });
-  await expect(
-    feature.getByRole("link", { name: "Dagnam.AI" }),
-  ).toHaveAttribute("href", "/projects/dagnam-ai/");
+  await page.getByRole("link", { name: "Résumé", exact: true }).click();
+  await expect(page).toHaveURL(/\/resume\/$/);
+});
+
+test("compact footer keeps the social icons and their names on one row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/blog/");
+  const footer = page.getByRole("contentinfo");
+  const rows: number[] = [];
+  for (const { label } of profile.links) {
+    const link = footer.getByRole("link", { name: label, exact: true });
+    await expect(link.locator("span")).toBeHidden();
+    const box = (await link.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    rows.push(box.y);
+  }
+  expect(new Set(rows).size).toBe(1);
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await expect(footer.getByText("LinkedIn")).toBeVisible();
+});
+
+test("site pages expose the favicon and a crawlable share card", async ({
+  page,
+  request,
+}) => {
+  for (const path of ["/", "/resume/"]) {
+    await page.goto(path, { waitUntil: "commit" });
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
+      "href",
+      "/favicon.svg",
+    );
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      "content",
+      /Angad Sandhu/,
+    );
+    const canonical = page.locator('link[rel="canonical"]');
+    const origin = (await canonical.count())
+      ? new URL((await canonical.getAttribute("href"))!).origin
+      : "https://angadsandhu.dev";
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      `${origin}/social-card.png`,
+    );
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      "content",
+      "summary_large_image",
+    );
+  }
+  const card = await request.get("/social-card.png");
+  expect(card.headers()["content-type"]).toContain("image/png");
+  const bytes = await card.body();
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
+  expect(
+    (await request.get("/favicon.svg")).headers()["content-type"],
+  ).toContain("image/svg+xml");
 });
