@@ -18,7 +18,7 @@
   container-type: inline-size;
 }
 .home .header .header-inner {
-  min-height: 56px;
+  --header-height: max(56px, 3.1rem);
 }
 .home nav[aria-label="Portfolio"] {
   font-family: var(--mono);

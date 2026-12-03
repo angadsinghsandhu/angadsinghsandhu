@@ -66,14 +66,14 @@ const socialImage = new URL("/social-card.png", socialOrigin);
           <a
             class="brand portfolio-link"
             href="/"
-            aria-label={isHome ? `AS — ${profile.name}` : profile.name}
+            aria-label={`AS — ${profile.name}`}
           >
             <span
               class="portfolio-link-label"
               data-assembly-label
               aria-hidden="true"
             >
-              {isHome ? "AS" : profile.name}
+              AS
             </span>
           </a>
           <PortfolioNav />
@@ -149,9 +149,10 @@ const socialImage = new URL("/social-card.png", socialOrigin);
   }
 
   .header-inner {
+    --header-height: 64px;
+    container-type: inline-size;
     display: flex;
-    flex-wrap: wrap;
-    min-height: 64px;
+    min-height: var(--header-height);
     align-items: center;
     justify-content: space-between;
     gap: 4px;
