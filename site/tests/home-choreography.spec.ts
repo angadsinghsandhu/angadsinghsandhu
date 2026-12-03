@@ -40,7 +40,7 @@ test("the swarm measures text, resolves glyphs, draws rules, and places icons", 
     })
     .toBe("");
   await sample(0.002);
-  await expect(page.locator("summary [data-assembly-label]")).toHaveAttribute(
+  await expect(page.locator("summary .more-label")).toHaveAttribute(
     "data-typed",
     "0",
   );

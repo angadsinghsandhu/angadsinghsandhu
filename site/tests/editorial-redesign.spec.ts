@@ -34,13 +34,14 @@ test("interior titles share the local display face and reflow at large text size
       path,
     ).toBeLessThanOrEqual(320);
     if (path === "/projects/") {
-      const menu = page.getByLabel("Menu", { exact: true });
+      const menu = page.locator("summary");
+      await expect(menu).toHaveAccessibleName("Menu");
       await menu.click();
       const interesting = page
         .getByRole("navigation", { name: "Portfolio" })
         .getByRole("link", { name: "Interesting Stuff" });
-      await expect(interesting).toBeInViewport();
       await interesting.focus();
+      await expect(interesting).toBeInViewport();
       await expect(interesting).toBeFocused();
     }
   }

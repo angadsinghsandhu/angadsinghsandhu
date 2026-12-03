@@ -15,7 +15,7 @@ interface Props {
 
 const {
   title,
-  description = "Portfolio of Angad Sandhu.",
+  description = "Software engineer working in machine learning and natural language processing. Explore projects, technical notes, and interview practice.",
   wide = false,
 } = Astro.props;
 const isHome = Astro.url.pathname === "/";
@@ -23,6 +23,9 @@ const Stage = isHome ? "div" : Fragment;
 const canonical = Astro.site
   ? new URL(Astro.url.pathname, Astro.site).href
   : undefined;
+const pageTitle = title ? `${title} · ${profile.name}` : profile.name;
+const socialOrigin = Astro.site ?? new URL("https://angadsandhu.dev");
+const socialImage = new URL("/social-card.png", socialOrigin);
 ---
 
 <!doctype html>
@@ -33,7 +36,25 @@ const canonical = Astro.site
     <meta name="description" content={description} />
     <meta name="theme-color" content="#0d0d0f" />
     {canonical && <link rel="canonical" href={canonical} />}
-    <title>{title ? `${title} · ${profile.name}` : profile.name}</title>
+    <title>{pageTitle}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={profile.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta
+      property="og:url"
+      content={new URL(Astro.url.pathname, socialOrigin)}
+    />
+    <meta property="og:image" content={socialImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Angad Sandhu, software engineer. Cream and red lettering over a dark red pixel grid."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body class:list={[{ home: isHome }]}>
     <Stage class={isHome ? "assembly-stage" : undefined}>
@@ -45,14 +66,14 @@ const canonical = Astro.site
           <a
             class="brand portfolio-link"
             href="/"
-            aria-label={isHome ? `AS — ${profile.name}` : profile.name}
+            aria-label={`AS — ${profile.name}`}
           >
             <span
               class="portfolio-link-label"
               data-assembly-label
               aria-hidden="true"
             >
-              {isHome ? "AS" : profile.name}
+              AS
             </span>
           </a>
           <PortfolioNav />
@@ -128,9 +149,10 @@ const canonical = Astro.site
   }
 
   .header-inner {
+    --header-height: 64px;
+    container-type: inline-size;
     display: flex;
-    flex-wrap: wrap;
-    min-height: 64px;
+    min-height: var(--header-height);
     align-items: center;
     justify-content: space-between;
     gap: 4px;
@@ -159,6 +181,7 @@ const canonical = Astro.site
   }
 
   footer {
+    container-type: inline-size;
     border-block-start: var(--editorial-rule);
   }
 
@@ -198,6 +221,35 @@ const canonical = Astro.site
 
   footer a:is(:hover, :focus-visible) {
     color: var(--ink);
+  }
+
+  @container (max-width: 42rem) {
+    .footer-inner {
+      column-gap: 0;
+    }
+
+    footer ul {
+      flex-wrap: nowrap;
+      gap: 0;
+    }
+
+    footer a {
+      justify-content: center;
+    }
+
+    footer .portfolio-link-label {
+      display: none;
+    }
+  }
+
+  @container (max-width: 19rem) {
+    .footer-inner {
+      justify-content: center;
+    }
+
+    footer h2 {
+      display: none;
+    }
   }
 
   .social-icon {

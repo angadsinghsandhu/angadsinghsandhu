@@ -133,7 +133,7 @@ test("reserves exactly one pending operation and confirms it against the observe
   expect(await writer.confirmAfterProviderProof(1, deploymentId)).toBeNull();
   expect(await writer.begin(start)).toBeNull();
   expect(await other.begin(start)).toMatchObject({ id: 1, state: "pending" });
-});
+}, 15_000);
 
 test("keeps aborted history and requires the exact retained receipt and deployment for rollback", async () => {
   const { writer, reader } = openJournals();

@@ -68,3 +68,25 @@ The desktop profile is centered. Both desktop sizes retained compact rows, six n
 ## Review results
 
 Chromium verified deferred artwork, an automatic entrance with zero desktop scroll, the shared choreography, natural mobile scrolling after completion, the keyboard skip link, and carousel focus at the automatic handoff. Missing modules or unavailable artwork leave the poster usable. The standalone gate passed.
+
+# Portfolio brand polish
+
+- [x] Pin the splash timing, résumé destination, compact footer, menu, and share metadata in browser tests.
+- [x] Refine the shared header and footer, the splash timeline, and the homepage feature link.
+- [x] Render the site mark and share card using the homepage palette and artwork.
+- [x] Run the standalone Portfolio gate and inspect desktop and narrow previews.
+
+## Review results
+
+Chromium verified the staged dots with fast and deferred assets, the Résumé link and arrow, the one-row social footer at 320 px, and keyboard menu dismissal. The shared navbar reflows at 320 px with doubled text. The standalone gate passed 627 Vitest and 52 browser checks.
+
+# Scope navigation
+
+- [x] Measure the current homepage and Blog header before changing it.
+- [x] Pin the desktop and mobile layouts, disclosure behavior, and header geometry with browser tests.
+- [x] Implement the shared Scope navigation and preserve homepage assembly.
+- [x] Run the repository checks, inspect both layouts, and open the reviewed PR.
+
+## Review results
+
+Chromium measured identical 57 px home and 65 px Blog headers before and after, with the same AS coordinates and content positions across seven widths. The desktop hit areas have a 4 px gap, including Blog to More. The 620 px breakpoint passed on both sides. The native menu passed keyboard, touch emulation, reduced-motion, resize, enlarged-text and JavaScript-disabled checks. The standalone gate passed 64 browser tests, and the pinned Notes build passed 76 browser tests with 9,030 canonical routes and zero route differences.

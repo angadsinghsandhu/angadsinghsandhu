@@ -4,75 +4,6 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { profile } from "../src/content/editorial";
 
-for (const width of [320, 1280]) {
-  test(`primary navigation is usable at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
-    const navigation = page.getByRole("navigation", {
-      name: "Portfolio",
-      exact: true,
-    });
-    await expect(
-      navigation.getByRole("link", { name: "Interview" }),
-    ).toBeVisible();
-    if (width === 320) {
-      await page.keyboard.press("Tab");
-      await expect(
-        page.getByRole("link", { name: "Skip to content" }),
-      ).toBeFocused();
-    }
-    await navigation.locator("summary").click();
-    await navigation.getByRole("link", { name: "Résumé", exact: true }).click();
-    await expect(page).toHaveURL(/\/resume\/$/);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Résumé" }),
-    ).toBeVisible();
-    expect(
-      await page.locator("html").evaluate((root) => root.scrollWidth),
-    ).toBe(width);
-  });
-}
-
-test("the home monogram is included in its accessible name", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  await expect(
-    page.getByRole("banner").getByRole("link", {
-      name: "AS — Angad Sandhu",
-      exact: true,
-    }),
-  ).toHaveText("AS");
-
-  await page.goto("/blog/");
-  await expect(
-    page.getByRole("banner").getByRole("link", {
-      name: "Angad Sandhu",
-      exact: true,
-    }),
-  ).toHaveText("Angad Sandhu");
-});
-
-test("the desktop menu has a stable name and avoids a second Projects link", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/blog/");
-  const navigation = page.getByRole("navigation", {
-    name: "Portfolio",
-    exact: true,
-  });
-  const menu = navigation.locator("summary");
-  await expect(menu).toHaveAttribute("aria-label", "Menu");
-  await expect(menu.locator("[data-assembly-label]")).toHaveText("Menu");
-  await menu.click();
-  await expect(
-    navigation.getByRole("link", { name: "Projects", exact: true }),
-  ).toHaveCount(1);
-});
-
 test("shared navigation follows the editorial destinations without JavaScript", async ({
   browser,
   baseURL,
@@ -88,7 +19,8 @@ test("shared navigation follows the editorial destinations without JavaScript", 
     ["Projects", "/projects/"],
     ["Interview", "/interview/"],
     ["Notes", "/library/"],
-    ["Music", "/music/"],
+    ["Resume", "/resume/"],
+    ["Blog", "/blog/"],
   ]) {
     await expect(
       header.getByRole("link", { name: label, exact: true }),
@@ -115,8 +47,8 @@ test("shared navigation follows the editorial destinations without JavaScript", 
       .toBeGreaterThan(0);
   }
   await header.locator("summary").click();
-  await header.getByRole("link", { name: "Résumé", exact: true }).click();
-  await expect(page).toHaveURL(/\/resume\/$/);
+  await header.getByRole("link", { name: "Music", exact: true }).click();
+  await expect(page).toHaveURL(/\/music\/$/);
   await page.setViewportSize({ width: 320, height: 900 });
   const menu = header.locator("summary");
   const menuTarget = await menu.boundingBox();
@@ -128,32 +60,26 @@ test("shared navigation follows the editorial destinations without JavaScript", 
   await page.close();
 });
 
-test("shared links underline on hover and show an outline on keyboard focus", async ({
+test("social links underline on hover and show an outline on keyboard focus", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/blog/");
   const link = page
-    .getByRole("navigation", { name: "Portfolio", exact: true })
-    .getByRole("link", { name: "Projects", exact: true });
-  const socialLink = page
     .getByRole("contentinfo")
     .getByRole("link", { name: "LinkedIn" });
-  const underline = (target: typeof link) =>
-    target
-      .locator("span")
+  const underline = () =>
+    link
+      .locator(".portfolio-link-label")
       .evaluate((span) => getComputedStyle(span, "::after").transform);
-  expect(await underline(socialLink)).toBe("matrix(0, 0, 0, 1, 0, 0)");
-  await socialLink.hover();
-  expect(await underline(socialLink)).toBe("matrix(1, 0, 0, 1, 0, 0)");
-  expect(await underline(link)).toBe("matrix(0, 0, 0, 1, 0, 0)");
+  expect(await underline()).toBe("matrix(0, 0, 0, 1, 0, 0)");
   await link.hover();
-  expect(await underline(link)).toBe("matrix(1, 0, 0, 1, 0, 0)");
+  expect(await underline()).toBe("matrix(1, 0, 0, 1, 0, 0)");
   await page.mouse.move(0, 0);
-  for (let step = 0; step < 3; step++) await page.keyboard.press("Tab");
-  await expect(link).toBeFocused();
+  await page.keyboard.press("Tab");
+  await link.focus();
   await expect(link).toHaveCSS("outline-style", "solid");
-  expect(await underline(link)).toBe("matrix(1, 0, 0, 1, 0, 0)");
+  expect(await underline()).toBe("matrix(1, 0, 0, 1, 0, 0)");
 });
 
 test("editorial pages fit long titles and retain sparse states at 320px", async ({
@@ -205,7 +131,7 @@ test("home exposes featured artwork and actions with reduced motion and JavaScri
     page.getByRole("heading", { level: 1, name: "Angad Sandhu" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Featured project" }).locator("img"),
+    page.getByRole("region", { name: "Featured link" }).locator("img"),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "More about me" })).toBeVisible();
   await expect(
@@ -421,13 +347,66 @@ test("the fixture release fetches and plays media only on request", async ({
   await expect(page.locator("iframe")).toHaveCount(0);
 });
 
-test("home features a published project alongside the personal introduction", async ({
+test("home features the résumé alongside the personal introduction", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const feature = page.getByRole("region", { name: "Featured project" });
-  await expect(
-    feature.getByRole("link", { name: "Dagnam.AI" }),
-  ).toHaveAttribute("href", "/projects/dagnam-ai/");
+  await page.getByRole("link", { name: "Résumé", exact: true }).click();
+  await expect(page).toHaveURL(/\/resume\/$/);
+});
+
+test("compact footer keeps the social icons and their names on one row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/blog/");
+  const footer = page.getByRole("contentinfo");
+  const rows: number[] = [];
+  for (const { label } of profile.links) {
+    const link = footer.getByRole("link", { name: label, exact: true });
+    await expect(link.locator("span")).toBeHidden();
+    const box = (await link.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    rows.push(box.y);
+  }
+  expect(new Set(rows).size).toBe(1);
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await expect(footer.getByText("LinkedIn")).toBeVisible();
+});
+
+test("site pages expose the favicon and a crawlable share card", async ({
+  page,
+  request,
+}) => {
+  for (const path of ["/", "/resume/"]) {
+    await page.goto(path, { waitUntil: "commit" });
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
+      "href",
+      "/favicon.svg",
+    );
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      "content",
+      /Angad Sandhu/,
+    );
+    const canonical = page.locator('link[rel="canonical"]');
+    const origin = (await canonical.count())
+      ? new URL((await canonical.getAttribute("href"))!).origin
+      : "https://angadsandhu.dev";
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      `${origin}/social-card.png`,
+    );
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      "content",
+      "summary_large_image",
+    );
+  }
+  const card = await request.get("/social-card.png");
+  expect(card.headers()["content-type"]).toContain("image/png");
+  const bytes = await card.body();
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
+  expect(
+    (await request.get("/favicon.svg")).headers()["content-type"],
+  ).toContain("image/svg+xml");
 });

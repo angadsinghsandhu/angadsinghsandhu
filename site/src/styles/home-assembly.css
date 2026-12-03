@@ -197,6 +197,17 @@
   text-align: center;
 }
 
+[data-splash-dot] {
+  opacity: 0;
+  animation: show-splash-dot 0s var(--dot-delay) forwards;
+}
+
+@keyframes show-splash-dot {
+  to {
+    opacity: 1;
+  }
+}
+
 [data-opening] .assembly-stage > :is(header, main, footer) {
   visibility: hidden;
 }
@@ -207,6 +218,7 @@
     :focus-visible
   ) {
   background: transparent;
+  box-shadow: none;
   pointer-events: none;
 }
 

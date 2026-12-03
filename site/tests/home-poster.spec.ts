@@ -159,7 +159,7 @@ test("the masthead fits a plain fallback font without clipping either name", asy
   }
 });
 
-test("the featured project arrow grows up and right on hover", async ({
+test("the résumé arrow grows up and right from the title or arrow", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -173,7 +173,7 @@ test("the featured project arrow grows up and right on hover", async ({
   const arrow = page.locator(".cover .diagonal-arrow");
   await expect(arrow).toHaveCSS("opacity", "1");
   const baseline = (await arrow.boundingBox())!;
-  await arrow.hover();
+  await page.locator("[data-assembly=cover-title]").hover();
   await expect
     .poll(async () => (await arrow.boundingBox())!.width)
     .toBeGreaterThan(baseline.width * 1.15);
@@ -184,6 +184,11 @@ test("the featured project arrow grows up and right on hover", async ({
 
   await page.mouse.move(0, 0);
   await expect(arrow).toHaveCSS("transform", "none");
+  await arrow.hover();
+  await expect
+    .poll(async () => (await arrow.boundingBox())!.width)
+    .toBeGreaterThan(baseline.width * 1.15);
+  await page.mouse.move(0, 0);
   await page.locator(".cover").focus();
   await expect
     .poll(async () => (await arrow.boundingBox())!.width)
@@ -199,6 +204,7 @@ test("a project focused during assembly stays in view when the loop starts", asy
   await page.setViewportSize({ width: 1374, height: 916 });
   await page.goto("/");
   const rail = page.locator("[data-project-rail]");
+  await expect(page.locator("body")).toHaveAttribute("data-drawing", "");
   await expect(rail).toHaveAttribute("data-writing-rows", "");
   const link = rail.getByRole("link", { name: "Dagnam.AI", exact: true });
   await link.focus();

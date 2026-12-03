@@ -18,15 +18,13 @@ export const primaryPortfolioLinks = [
   portfolioLinks.projects,
   portfolioLinks.interview,
   portfolioLinks.notes,
-  portfolioLinks.music,
+  portfolioLinks.resume,
+  portfolioLinks.blog,
 ];
 
 export const menuPortfolioLinks = [
-  portfolioLinks.projects,
-  portfolioLinks.resume,
-  portfolioLinks.notes,
+  ...primaryPortfolioLinks,
   portfolioLinks.music,
-  portfolioLinks.blog,
   portfolioLinks.movies,
   portfolioLinks.interesting,
 ];
