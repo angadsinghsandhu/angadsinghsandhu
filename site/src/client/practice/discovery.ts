@@ -39,6 +39,7 @@ export function initPracticeDiscovery(root: HTMLElement) {
     for (const link of switches) {
       const next = new URL(window.location.href);
       next.searchParams.set("view", link.dataset.practiceSwitch!);
+      next.hash = link.hash;
       link.href = next.href;
       link.setAttribute(
         "aria-current",

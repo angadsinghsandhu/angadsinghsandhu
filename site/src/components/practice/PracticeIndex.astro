@@ -1,7 +1,6 @@
 ---
 import {
   groupPracticeLessons,
-  practicePatternEntries,
   practiceTopicLabel,
   selectPracticeLessons,
   type PracticeResult,
@@ -16,7 +15,10 @@ interface Props {
 }
 const { problems, available } = selectPracticeLessons(Astro.props.problems);
 const groups = groupPracticeLessons(problems);
-const patterns = practicePatternEntries(problems);
+const patterns = groups.map(({ label, lessons }) => {
+  const { number, title, route } = lessons[0]!;
+  return { title: label, href: route, summary: `${number}. ${title}` };
+});
 const topics = [...new Set(problems.flatMap(({ topics }) => topics))].sort();
 const companies = [
   ...new Map(
