@@ -1,0 +1,207 @@
+.interview-hub,
+.interview-practice {
+  --interview-gap: clamp(1rem, 2vw, 2rem);
+  overflow-wrap: anywhere;
+}
+
+body:has(.interview-hub) {
+  --content-width: 1600px;
+  --page-inset: clamp(14px, 2.15vw, 36px);
+}
+
+main:has(.interview-hub).main--wide {
+  --content-width: inherit;
+}
+
+.interview-hub {
+  container-type: inline-size;
+}
+
+.interview-masthead {
+  padding-block-end: 0.13em;
+  border-block-end: var(--editorial-rule);
+  color: var(--accent);
+  font: 900 min(23cqw, 15rem) / 0.84 var(--editorial-display);
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+
+.interview-spread > section {
+  display: grid;
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 30%);
+  column-gap: var(--interview-gap);
+  align-items: start;
+  padding-block: 0.85rem;
+  border-block-end: var(--editorial-rule);
+  scroll-margin-block-start: 0.85rem;
+}
+
+.interview-spread h2,
+.interview-rail h2 {
+  font: 900 clamp(2.1rem, 6vw, 5rem) / 1 var(--editorial-display);
+  letter-spacing: -0.025em;
+}
+
+.interview-spread h2 {
+  grid-column: 1 / -1;
+  padding-block-end: 0.3em;
+}
+
+.interview-art {
+  grid-column: 2;
+  grid-row: 2;
+  display: block;
+  width: 100%;
+  height: auto;
+  align-self: center;
+  color: var(--accent);
+}
+
+.interview-prompt {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target);
+  width: fit-content;
+  padding-block: 0.3em 0.58em;
+  color: var(--ink);
+  font-size: clamp(1.3rem, 2.5vw, 2.65rem);
+  font-weight: 680;
+  line-height: 1.16;
+  text-wrap: pretty;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.interview-links {
+  min-inline-size: 0;
+}
+
+.interview-links > a {
+  display: grid;
+  grid-template-columns: 0.8em minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65em;
+  min-block-size: var(--target);
+  padding-block: 0.45rem;
+  border-block-start: var(--editorial-rule);
+  color: var(--ink);
+  font: 500 0.94rem / 1.5 var(--mono);
+  text-decoration: none;
+}
+
+.interview-links > a::before {
+  content: "";
+  height: 0.65em;
+  background: var(--accent);
+  clip-path: polygon(
+    0 42%,
+    65% 42%,
+    44% 13%,
+    57% 0,
+    100% 50%,
+    57% 100%,
+    44% 87%,
+    65% 58%,
+    0 58%
+  );
+}
+
+.interview-links a:is(:hover, :focus-visible),
+.interview-prompt:is(:hover, :focus-visible) {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.interview-topic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  border-block-start: var(--editorial-rule);
+  font: 400 0.83rem / 1.5 var(--mono);
+}
+
+.interview-topic a,
+.interview-notes a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+}
+
+.interview-notes {
+  padding-block-start: 0.55rem;
+  font: 400 0.875rem / 1.5 var(--mono);
+}
+
+.interview-practice {
+  display: grid;
+  gap: var(--interview-gap);
+}
+
+.interview-rail > section {
+  border-block-start: var(--editorial-rule);
+  padding-block: 1rem 0.8rem;
+}
+
+.interview-rail h2 {
+  margin-block-end: 0.75rem;
+  font-size: clamp(2rem, 3vw, 3rem);
+}
+
+@container (min-width: 53rem) {
+  .interview-spread {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto auto 1fr;
+    border-block-end: var(--editorial-rule);
+  }
+
+  .interview-spread > section {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+    align-items: start;
+    padding: 0.95rem var(--interview-gap) 0.6rem;
+    border-block-end: 0;
+  }
+
+  .interview-spread > section + section {
+    border-inline-start: var(--editorial-rule);
+  }
+
+  .interview-spread > :first-child {
+    padding-inline-start: 0;
+  }
+
+  .interview-spread > :last-child {
+    padding-inline-end: 0;
+  }
+
+  .interview-art {
+    grid-column: 1;
+    height: clamp(8rem, 15vw, 14rem);
+  }
+
+  .interview-prompt {
+    align-self: center;
+  }
+
+  .interview-links {
+    grid-column: 1;
+  }
+}
+
+@media (min-width: 72rem) {
+  .interview-practice {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 24%);
+  }
+
+  .interview-rail {
+    align-self: start;
+    padding-inline-start: var(--interview-gap);
+    border-inline-start: var(--editorial-rule);
+  }
+}

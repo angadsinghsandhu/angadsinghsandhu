@@ -269,16 +269,33 @@ test("practice discovery preserves filters and exposes the study sequence withou
       try {
         const fallback = await noScript.newPage();
         await fallback.goto(`${address}/interview/`);
+        const hubPractice = fallback.getByRole("region", { name: "LeetCode" });
+        await expect(
+          hubPractice.getByRole("link", { name: "1. Two Sum" }),
+        ).toHaveAttribute("href", "/practice/leetcode/1/");
+        await expect(
+          hubPractice.getByText("Hash table", { exact: true }),
+        ).toBeVisible();
+        await hubPractice
+          .getByRole("link", { name: "Tree", exact: true })
+          .click();
+        const stack = fallback
+          .getByRole("region", { name: "Lesson tree" })
+          .locator("details")
+          .filter({ hasText: "Stack" });
+        await stack.locator("summary").click();
+        await stack
+          .getByRole("link", { name: "20. Valid Parentheses" })
+          .click();
+        await expect(fallback).toHaveURL(/practice\/leetcode\/20\/$/u);
+        await fallback.goto(`${address}/interview/#interview-patterns`);
+        await hubPractice
+          .getByRole("link", { name: "Patterns", exact: true })
+          .click();
         const patternLinks = () =>
           fallback
             .getByRole("region", { name: "Practice by pattern" })
             .getByRole("link");
-        await expect(patternLinks()).toHaveText(["Hash table", "Stack"]);
-        await patternLinks().getByText("Stack").click();
-        await expect(fallback).toHaveURL(/practice\/leetcode\/20\/$/u);
-        await fallback.goBack();
-        await expect(patternLinks()).toHaveCount(2);
-        await fallback.goto(`${address}/practice/leetcode/`);
         await expect(patternLinks()).toHaveText(["Hash table", "Stack"]);
         await expect(
           fallback.locator('form[aria-label="Filter lessons"]'),
@@ -378,11 +395,13 @@ test("paired snapshot exposes every verified pattern and all 2,000 study targets
       }
       return [...topics].sort(([a], [b]) => a.localeCompare(b));
     });
-    for (const path of [
-      "/interview/",
-      "/practice/leetcode/",
-      "/practice/paths/",
-    ]) {
+    await page.goto("/interview/#interview-patterns");
+    const hub = page.getByRole("region", { name: "LeetCode" });
+    const previewLinks = hub.getByRole("link", { name: /^\d+\. /u });
+    await expect(previewLinks).toHaveCount(topics.length ? 1 : 0);
+    if (topics.length)
+      expect(routes).toContain(await previewLinks.first().getAttribute("href"));
+    for (const path of ["/practice/leetcode/", "/practice/paths/"]) {
       await page.goto(path);
       const links = page
         .getByRole("region", { name: "Practice by pattern" })

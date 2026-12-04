@@ -43,6 +43,12 @@ test("switches roadmaps and follows available stage resources", async ({
   await expect(
     switcher.getByRole("link", { name: "Applied Science" }),
   ).toHaveAttribute("aria-current", "page");
+  const currentRole = switcher.getByRole("link", { name: "Applied Science" });
+  await expect(currentRole).toHaveCSS("box-shadow", /inset/);
+  await expect(switcher.getByRole("link", { name: "SDE" })).toHaveCSS(
+    "box-shadow",
+    "none",
+  );
   const stages = page.getByRole("list", { name: "Preparation stages" });
   await expect(stages.locator(":scope > li")).toHaveCount(4);
   await expect(stages).toHaveCSS(
@@ -111,4 +117,80 @@ test("switches roadmaps and follows available stage resources", async ({
     /\/interview\/questions\/#reconcile-customer-data$/,
   );
   await expect(page.locator("#reconcile-customer-data")).toBeVisible();
+});
+
+test("the Interview directory connects each entrance without JavaScript", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+  try {
+    await page.goto("/interview/#interview-patterns");
+    const headings = page.getByRole("main").getByRole("heading", { level: 2 });
+    await expect(headings).toHaveText(["LeetCode", "Questions", "Roadmaps"]);
+    const practice = page.getByRole("region", { name: "LeetCode" });
+    await expect(practice).toHaveAttribute("id", "interview-patterns");
+    await expect(
+      practice.getByRole("link", { name: "Patterns", exact: true }),
+    ).toHaveAttribute("href", "/practice/leetcode/");
+    await practice.getByRole("link", { name: "Tree", exact: true }).click();
+    await expect(page).toHaveURL(
+      /\/practice\/leetcode\/\?view=tree#practice-tree$/,
+    );
+    const rail = page.getByRole("complementary", {
+      name: "More interview preparation",
+    });
+    await expect(
+      rail.getByRole("link", { name: /what do you check first/i }),
+    ).toHaveAttribute("href", "/interview/questions/#slow-api");
+    await expect(rail.getByRole("link", { name: "FDE" })).toHaveAttribute(
+      "href",
+      "/interview/roadmaps/fde/",
+    );
+    const tree = page.getByRole("region", { name: "Lesson tree" });
+    if (await tree.count()) {
+      const topic = tree.locator("details").first();
+      await topic.locator("summary").click();
+      const lesson = topic.getByRole("link").first();
+      const route = await lesson.getAttribute("href");
+      expect(route).toMatch(/^\/practice\/leetcode\/\d+\/$/);
+      await lesson.click();
+      await expect(page).toHaveURL(new URL(route!, baseURL).href);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    } else {
+      await expect(
+        page.getByText("No verified LeetCode lessons are available yet."),
+      ).toBeVisible();
+    }
+
+    await page.goto("/interview/");
+    const questions = page.getByRole("region", { name: "Questions" });
+    await expect(
+      questions.getByRole("link", { name: "Browse questions" }),
+    ).toHaveAttribute("href", "/interview/questions/");
+    await questions
+      .getByRole("link", { name: /what do you check first/i })
+      .click();
+    await expect(page).toHaveURL(/\/interview\/questions\/#slow-api$/);
+
+    for (const [name, role] of [
+      ["Applied Science", "applied-science"],
+      ["SDE", "sde"],
+      ["FDE", "fde"],
+    ]) {
+      await page.goto("/interview/");
+      await page
+        .getByRole("region", { name: "Roadmaps" })
+        .getByRole("link", { name, exact: true })
+        .click();
+      await expect(page).toHaveURL(
+        new URL(`/interview/roadmaps/${role}/`, baseURL).href,
+      );
+      await expect(
+        page.getByRole("list", { name: "Preparation stages" }),
+      ).toBeVisible();
+    }
+  } finally {
+    await page.close();
+  }
 });

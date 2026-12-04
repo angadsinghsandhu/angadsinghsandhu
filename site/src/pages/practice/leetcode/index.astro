@@ -1,7 +1,14 @@
 ---
 import PracticeIndex from "../../../components/practice/PracticeIndex.astro";
+import { featuredInterviewQuestion } from "../../../content/interview-questions";
+import {
+  interviewRoadmapRoute,
+  interviewRoadmaps,
+  interviewRoleSlugs,
+} from "../../../content/interview-roadmaps";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import { readPreparedPracticeDiscovery } from "../../../lib/practice-discovery";
+import "../../../styles/interview.css";
 
 const { problems } = await readPreparedPracticeDiscovery();
 ---
@@ -11,5 +18,28 @@ const { problems } = await readPreparedPracticeDiscovery();
   description="Browse verified LeetCode lessons."
   wide
 >
-  <PracticeIndex {problems} />
+  <div class="interview-practice">
+    <PracticeIndex {problems} />
+    <aside class="interview-rail" aria-label="More interview preparation">
+      <section aria-labelledby="rail-questions">
+        <h2 id="rail-questions">Questions</h2>
+        <div class="interview-links">
+          <a href={`/interview/questions/#${featuredInterviewQuestion.slug}`}>
+            {featuredInterviewQuestion.prompt}
+          </a>
+          <a href="/interview/questions/">Browse questions</a>
+        </div>
+      </section>
+      <section aria-labelledby="rail-roadmaps">
+        <h2 id="rail-roadmaps">Roadmaps</h2>
+        <div class="interview-links">
+          {interviewRoleSlugs.map((role) => (
+            <a href={interviewRoadmapRoute(role)}>
+              {interviewRoadmaps[role].shortTitle}
+            </a>
+          ))}
+        </div>
+      </section>
+    </aside>
+  </div>
 </SiteLayout>

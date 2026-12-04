@@ -39,7 +39,10 @@ test("Interview links to available approved study paths or the library", async (
   await page.goto("/interview/");
   if (archive) {
     await page
-      .getByRole("link", { name: "Applied Scientist Interview Preparation" })
+      .getByRole("link", { name: "Applied Science", exact: true })
+      .click();
+    await page
+      .getByRole("link", { name: "Full Applied Scientist preparation path" })
       .click();
     await expect(page).toHaveURL(
       /\/library\/paths\/applied-scientist-interview-preparation\/$/,
@@ -55,9 +58,7 @@ test("interview leads to the curriculum indexes with only verified lesson links"
   page,
 }) => {
   await page.goto("/interview/");
-  await page
-    .getByRole("link", { name: "LeetCode practice", exact: true })
-    .click();
+  await page.getByRole("link", { name: "Patterns", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "LeetCode practice" }),
   ).toBeVisible();
