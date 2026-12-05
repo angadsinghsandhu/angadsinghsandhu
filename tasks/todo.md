@@ -90,3 +90,16 @@ Chromium verified the staged dots with fast and deferred assets, the Résumé li
 ## Review results
 
 Chromium measured identical 57 px home and 65 px Blog headers before and after, with the same AS coordinates and content positions across seven widths. The desktop hit areas have a 4 px gap, including Blog to More. The 620 px breakpoint passed on both sides. The native menu passed keyboard, touch emulation, reduced-motion, resize, enlarged-text and JavaScript-disabled checks. The standalone gate passed 64 browser tests, and the pinned Notes build passed 76 browser tests with 9,030 canonical routes and zero route differences.
+
+# Interview hub
+
+- [x] Group published lessons by topic.
+- [x] Add Patterns and Tree with shared filters.
+- [x] Draft and render original questions for the three roles.
+- [x] Draft and render three role roadmaps.
+- [x] Assemble the Interview hub.
+- [x] Certify shell and combined builds and capture screenshots for curriculum review.
+
+## Interview hub verification
+
+Reviewed at 2026-12-05 12:33 UTC. The full gate on `ba99ae1` passed 643 unit tests and 67 standalone Chromium tests. The combined runs passed 79 Chromium tests with the pinned Notes snapshot and 82 with the eight published pilot lessons. After the shared-link fix, `14fb3cf` passed 20 focused Chromium tests against each snapshot. Route certification reported 9,035 pinned routes and 9,043 pilot routes with zero differences. Responsive screenshots cover 320, 390, 768, and 1440 CSS pixels. Curriculum approval remains pending.
