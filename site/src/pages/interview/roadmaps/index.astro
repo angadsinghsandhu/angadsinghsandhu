@@ -1,0 +1,22 @@
+---
+import EditorialList from "../../../components/EditorialList.astro";
+import EditorialPage from "../../../components/EditorialPage.astro";
+import {
+  interviewRoadmapRoute,
+  interviewRoadmaps,
+  interviewRoleSlugs,
+} from "../../../content/interview-roadmaps";
+
+const roles = interviewRoleSlugs.map((role) => ({
+  title: interviewRoadmaps[role].title,
+  summary: interviewRoadmaps[role].summary,
+  href: interviewRoadmapRoute(role),
+}));
+---
+
+<EditorialPage
+  title="Interview roadmaps"
+  parent={{ title: "Interview", href: "/interview/" }}
+>
+  <EditorialList entries={roles} />
+</EditorialPage>

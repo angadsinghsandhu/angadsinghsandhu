@@ -33,7 +33,7 @@ function manifest(): PortfolioSnapshotV1 {
     entries: notes.entries,
     organization: notes.organization,
     assets: [],
-    verifiedCurriculumIds: [1, 20],
+    verifiedCurriculumIds: [1, 20, 70],
     curriculum: {
       generation: "a".repeat(64),
       problems: [
@@ -52,11 +52,17 @@ function manifest(): PortfolioSnapshotV1 {
         {
           ...problem(20, "Valid Parentheses", "valid-parentheses"),
           difficulty: "medium",
-          topics: ["stack"],
+          topics: ["hash-table", "stack"],
+          companies: [],
+        },
+        {
+          ...problem(70, "Climbing Stairs", "climbing-stairs"),
+          difficulty: "easy",
+          topics: [],
           companies: [],
         },
       ],
-      lessons: [1, 20].map((number) => ({
+      lessons: [1, 20, 70].map((number) => ({
         problemId: `leetcode:${number}`,
         route: `/practice/leetcode/${number}/`,
         status: "verified",
@@ -150,6 +156,7 @@ test("practice discovery preserves filters and exposes the study sequence withou
       env: {
         ...process.env,
         ASTRO_TELEMETRY_DISABLED: "1",
+        PORTFOLIO_PRIVATE_PROGRESS_ENABLED: "true",
         PORTFOLIO_ORIGIN: "https://portfolio-preview.example",
         PORTFOLIO_NOTES_BUILD_RECEIPT: JSON.stringify({
           mode: data.mode,
@@ -172,7 +179,9 @@ test("practice discovery preserves filters and exposes the study sequence withou
       await expect(resultList.getByRole("link")).toHaveText(
         "20. Valid Parentheses",
       );
-      await expect(page.getByText("Company evidence unknown")).toBeVisible();
+      await expect(
+        resultList.getByRole("listitem").getByText("Company evidence unknown"),
+      ).toBeVisible();
       await page.getByRole("link", { name: "Clear filters" }).click();
       await page.getByLabel("Number or title").fill("two sum");
       await page
@@ -194,21 +203,151 @@ test("practice discovery preserves filters and exposes the study sequence withou
       await page.goBack();
       await expect(resultList.getByRole("link")).toHaveText("1. Two Sum");
 
+      await expect(page.locator("[data-practice-groups]")).toBeVisible();
+      const filters =
+        "q=%2320&topic=stack&difficulty=medium&company=unknown&set=all&from=interview";
+      await page.goto(
+        `${address}/practice/leetcode/?${filters}#practice-patterns`,
+      );
+      await expect(
+        page.getByRole("link", { name: "Patterns", exact: true }),
+      ).toHaveAttribute("aria-current", "true");
+      const treeSwitch = page.getByRole("link", { name: "Tree", exact: true });
+      const copiedTree = await treeSwitch.evaluate(
+        (link: HTMLAnchorElement) => link.href,
+      );
+      await treeSwitch.click();
+      await expect(page).toHaveURL(
+        `${address}/practice/leetcode/?${filters}&view=tree#practice-tree`,
+      );
+      const patternSwitch = page.getByRole("link", {
+        name: "Patterns",
+        exact: true,
+      });
+      const copiedPatterns = await patternSwitch.evaluate(
+        (link: HTMLAnchorElement) => link.href,
+      );
+      expect(copiedPatterns).toBe(
+        `${address}/practice/leetcode/?${filters}&view=patterns#practice-patterns`,
+      );
+      await page.reload();
+      const tree = page.getByRole("region", { name: "Lesson tree" });
+      await expect(tree).toBeVisible();
+      await expect(tree.getByText("Hash table", { exact: true })).toBeVisible();
+      await tree.getByText("Hash table", { exact: true }).click();
+      await tree.getByText("Stack", { exact: true }).click();
+      const ids = await tree
+        .locator("[data-lesson-id]:visible")
+        .evaluateAll((items) =>
+          items.map((item) => item.getAttribute("data-lesson-id")),
+        );
+      expect(ids).toEqual(["leetcode:20", "leetcode:20"]);
+      await expect(page.locator("[data-filter-status]")).toHaveText(
+        `${new Set(ids).size} matching lesson`,
+      );
+      const progressEntry = tree.getByRole("link", {
+        name: "Matching lessons and progress",
+      });
+      await expect(progressEntry).toHaveAttribute("href", "#matching-lessons");
+      await expect(
+        page.locator(
+          '[data-owner-progress-item][data-problem-id="leetcode:20"]',
+        ),
+      ).toHaveCount(1);
+      for (const width of [1440, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+          `Tree width at ${width}px`,
+        ).toBeLessThanOrEqual(width);
+      }
+      const zoom = await page.addStyleTag({
+        content: "html { font-size: 200%; }",
+      });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(320);
+      await zoom.evaluate((style) => style.parentNode?.removeChild(style));
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.goBack();
+      await expect(tree).toBeHidden();
+      await expect(page.getByLabel("Number or title")).toHaveValue("#20");
+      await expect(
+        page.getByText("All published lessons", { exact: true }),
+      ).toBeVisible();
+      await page.goto(`${address}/practice/leetcode/?view=tree&set=unreviewed`);
+      await expect(tree).toBeVisible();
+      await expect(page.locator("[data-filter-status]")).toHaveText(
+        "3 matching lessons",
+      );
+      for (const hash of ["", "#matching-lessons"]) {
+        await page.goto(`${address}/practice/leetcode/?${filters}${hash}`);
+        await expect(treeSwitch).toHaveAttribute("href", copiedTree);
+        await expect(patternSwitch).toHaveAttribute("href", copiedPatterns);
+      }
+      await page.goto(`${address}/practice/leetcode/?view=tree&set=unreviewed`);
+      await page.getByLabel("Number or title").fill("no-such-lesson");
+      await page.getByRole("button", { name: "Filter", exact: true }).click();
+      await expect(page.locator("[data-filter-status]")).toHaveText(
+        "No lessons match these filters.",
+      );
+      await expect(tree.locator("summary:visible")).toHaveCount(0);
+
       const noScript = await browser.newContext({ javaScriptEnabled: false });
       try {
         const fallback = await noScript.newPage();
-        await fallback.goto(`${address}/interview/`);
+        await fallback.goto(copiedTree);
+        const fallbackTree = fallback.getByRole("region", {
+          name: "Lesson tree",
+        });
+        await expect(fallbackTree).toBeVisible();
+        await fallbackTree.getByText("Stack", { exact: true }).click();
+        await fallbackTree
+          .getByRole("link", { name: "20. Valid Parentheses" })
+          .click();
+        await expect(fallback).toHaveURL(/practice\/leetcode\/20\/$/u);
+        await fallback.goto(copiedPatterns);
         const patternLinks = () =>
           fallback
             .getByRole("region", { name: "Practice by pattern" })
             .getByRole("link");
-        await expect(patternLinks()).toHaveText(["Hash table", "Stack"]);
-        await patternLinks().getByText("Stack").click();
+        await expect(patternLinks()).toHaveText([
+          "Hash table",
+          "Stack",
+          "Uncategorized",
+        ]);
+        await expect(fallbackTree).toBeHidden();
+        await fallback.getByRole("link", { name: "Uncategorized" }).click();
+        await expect(fallback).toHaveURL(/practice\/leetcode\/70\/$/u);
+        await fallback.goto(`${address}/interview/`);
+        const hubPractice = fallback.getByRole("region", { name: "LeetCode" });
+        await expect(
+          hubPractice.getByRole("link", { name: "1. Two Sum" }),
+        ).toHaveAttribute("href", "/practice/leetcode/1/");
+        await expect(
+          hubPractice.getByText("Hash table", { exact: true }),
+        ).toBeVisible();
+        await hubPractice
+          .getByRole("link", { name: "Tree", exact: true })
+          .click();
+        const stack = fallback
+          .getByRole("region", { name: "Lesson tree" })
+          .locator("details")
+          .filter({ hasText: "Stack" });
+        await stack.locator("summary").click();
+        await stack
+          .getByRole("link", { name: "20. Valid Parentheses" })
+          .click();
         await expect(fallback).toHaveURL(/practice\/leetcode\/20\/$/u);
-        await fallback.goBack();
-        await expect(patternLinks()).toHaveCount(2);
-        await fallback.goto(`${address}/practice/leetcode/`);
-        await expect(patternLinks()).toHaveText(["Hash table", "Stack"]);
+        await fallback.goto(`${address}/interview/#interview-patterns`);
+        await hubPractice
+          .getByRole("link", { name: "Patterns", exact: true })
+          .click();
+        await expect(patternLinks()).toHaveText([
+          "Hash table",
+          "Stack",
+          "Uncategorized",
+        ]);
         await expect(
           fallback.locator('form[aria-label="Filter lessons"]'),
         ).toBeHidden();
@@ -216,7 +355,14 @@ test("practice discovery preserves filters and exposes the study sequence withou
           fallback
             .getByRole("list", { name: "Matching lessons" })
             .getByRole("link"),
-        ).toHaveCount(2);
+        ).toHaveCount(3);
+        await fallback.getByRole("link", { name: "Tree", exact: true }).click();
+        await expect(fallbackTree).toBeVisible();
+        await fallbackTree.getByText("Stack", { exact: true }).click();
+        await fallbackTree
+          .getByRole("link", { name: "20. Valid Parentheses" })
+          .click();
+        await expect(fallback).toHaveURL(/practice\/leetcode\/20\/$/u);
         await fallback.goto(address + originalRoute);
         await fallback
           .getByRole("link", { name: "Practice 1. Two Sum" })
@@ -285,33 +431,41 @@ test("paired snapshot exposes every verified pattern and all 2,000 study targets
       await expect(
         page.getByText("No verified LeetCode lessons are available yet."),
       ).toBeVisible();
-    const topics = await results.evaluateAll((items) => {
+    const { topics, indexTopics } = await results.evaluateAll((items) => {
       const topics = new Map<string, string>();
+      const indexTopics = new Map<string, string>();
       for (const item of items) {
-        for (const topic of (item.getAttribute("data-topics") ?? "")
+        const tags = (item.getAttribute("data-topics") ?? "")
           .split(" ")
-          .filter(Boolean)) {
-          if (!topics.has(topic))
-            topics.set(topic, item.querySelector("a")!.getAttribute("href")!);
-        }
+          .filter(Boolean);
+        const route = item.querySelector("a")!.getAttribute("href")!;
+        for (const tag of tags) if (!topics.has(tag)) topics.set(tag, route);
+        for (const tag of tags.length ? tags : ["uncategorized"])
+          if (!indexTopics.has(tag)) indexTopics.set(tag, route);
       }
-      return [...topics].sort(([a], [b]) => a.localeCompare(b));
+      const sorted = (entries: Map<string, string>) =>
+        [...entries].sort(([a], [b]) => a.localeCompare(b));
+      return { topics: sorted(topics), indexTopics: sorted(indexTopics) };
     });
-    for (const path of [
-      "/interview/",
-      "/practice/leetcode/",
-      "/practice/paths/",
-    ]) {
+    await page.goto("/interview/#interview-patterns");
+    const hub = page.getByRole("region", { name: "LeetCode" });
+    const previewLinks = hub.getByRole("link", { name: /^\d+\. /u });
+    await expect(previewLinks).toHaveCount(verified.length ? 1 : 0);
+    if (verified.length)
+      expect(routes).toContain(await previewLinks.first().getAttribute("href"));
+    for (const path of ["/practice/leetcode/", "/practice/paths/"]) {
       await page.goto(path);
       const links = page
         .getByRole("region", { name: "Practice by pattern" })
         .getByRole("link");
-      await expect(links).toHaveCount(topics.length);
+      const expectedTopics =
+        path === "/practice/leetcode/" ? indexTopics : topics;
+      await expect(links).toHaveCount(expectedTopics.length);
       expect(
         await links.evaluateAll((items) =>
           items.map((item) => item.getAttribute("href")),
         ),
-      ).toEqual(topics.map(([, route]) => route));
+      ).toEqual(expectedTopics.map(([, route]) => route));
     }
 
     const allTargets = page.getByRole("link", { name: "All LeetCode targets" });

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   createPracticeDiscovery,
+  groupPracticeLessons,
   nextPracticeProblem,
   practicePatternEntries,
+  selectPracticeLessons,
 } from "../src/lib/practice-discovery";
 import { practiceLessonRevision } from "../src/lib/practice-lessons";
 import type { PortfolioSnapshotV1 } from "../src/lib/notes-snapshot-v1";
@@ -80,6 +82,87 @@ function fixture(rootIds: string[], nodes: Node[], id = "sequence") {
     },
   };
 }
+
+describe("published practice lessons", () => {
+  it("orders topics and includes every published lesson in each of its topics", () => {
+    const manifest = fixture([], []);
+    manifest.curriculum.problems[0]!.topics = ["hash-table"];
+    manifest.curriculum.problems[1]!.topics = ["sql-joins", "hash-table"];
+    const { problems } = createPracticeDiscovery(manifest);
+
+    const groups = groupPracticeLessons(problems.toReversed());
+    expect(
+      groups.map(({ slug, label, lessons }) => ({
+        slug,
+        label,
+        readers: lessons.map(({ id, route }) => [id, route]),
+      })),
+    ).toEqual([
+      {
+        slug: "hash-table",
+        label: "Hash table",
+        readers: [
+          ["leetcode:1", "/practice/leetcode/1/"],
+          ["leetcode:2", "/practice/leetcode/2/"],
+        ],
+      },
+      {
+        slug: "sql-joins",
+        label: "SQL joins",
+        readers: [["leetcode:2", "/practice/leetcode/2/"]],
+      },
+    ]);
+  });
+
+  it("includes untagged published lessons and defaults to all published lessons", () => {
+    const manifest = fixture([], []);
+    manifest.curriculum.problems[1]!.topics = ["hash-table", "sql-joins"];
+    const { problems } = createPracticeDiscovery(manifest);
+    const selected = selectPracticeLessons(problems);
+    expect(selected).toEqual({ problems, available: 2, membership: undefined });
+    expect(groupPracticeLessons(selected.problems).at(-1)).toEqual({
+      slug: "uncategorized",
+      label: "Uncategorized",
+      lessons: [problems[0]],
+    });
+  });
+
+  it("keeps attributed membership while returning only available members", () => {
+    const manifest = fixture([], []);
+    manifest.curriculum.problems[1]!.topics = ["hash-table", "sql-joins"];
+    const { problems } = createPracticeDiscovery(manifest);
+    const membership = {
+      source: "Test membership",
+      revision: "fixture-1",
+      problemIds: new Set(["leetcode:2", "leetcode:3"]),
+    };
+
+    const selected = selectPracticeLessons(
+      [...problems, problems[1]!],
+      membership,
+    );
+    expect(selected.membership).toEqual(membership);
+    expect(selected.available).toBe(1);
+    expect(
+      groupPracticeLessons(selected.problems).flatMap(({ lessons }) =>
+        lessons.map(({ route }) => route),
+      ),
+    ).toEqual(["/practice/leetcode/2/", "/practice/leetcode/2/"]);
+    expect(
+      selectPracticeLessons(problems, {
+        ...membership,
+        problemIds: new Set(["leetcode:3"]),
+      }),
+    ).toMatchObject({ available: 0, problems: [] });
+  });
+
+  it("returns empty groups and a zero count for an empty snapshot", () => {
+    const { problems } = createPracticeDiscovery();
+    const selected = selectPracticeLessons(problems);
+    expect(selected.available).toBe(0);
+    expect(groupPracticeLessons(selected.problems)).toEqual([]);
+  });
+});
 
 describe("practice discovery", () => {
   it("links each published pattern to its first verified lesson", () => {

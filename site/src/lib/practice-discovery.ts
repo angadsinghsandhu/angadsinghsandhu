@@ -34,6 +34,46 @@ export function practicePatternEntries(problems: readonly PracticeResult[]) {
     }));
 }
 
+export type PracticeMembership = {
+  source: string;
+  revision: string;
+  problemIds: ReadonlySet<string>;
+};
+
+export function selectPracticeLessons(
+  problems: readonly PracticeResult[],
+  membership?: PracticeMembership,
+) {
+  const available = membership
+    ? problems.filter(({ id }) => membership.problemIds.has(id))
+    : problems;
+  return {
+    problems: available,
+    available: new Set(available.map(({ id }) => id)).size,
+    membership,
+  };
+}
+
+export function groupPracticeLessons(problems: readonly PracticeResult[]) {
+  const groups = new Map<string, Map<string, PracticeResult>>();
+  for (const problem of problems) {
+    const topics = problem.topics.length ? problem.topics : ["uncategorized"];
+    for (const slug of topics) {
+      const lessons = groups.get(slug) ?? new Map<string, PracticeResult>();
+      lessons.set(problem.id, problem);
+      groups.set(slug, lessons);
+    }
+  }
+
+  return [...groups]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([slug, lessons]) => ({
+      slug,
+      label: practiceTopicLabel(slug),
+      lessons: [...lessons.values()].sort((a, b) => a.number - b.number),
+    }));
+}
+
 type PathTarget = {
   id: string;
   number: number;

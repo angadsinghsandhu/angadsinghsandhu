@@ -17,6 +17,10 @@ import {
   releases,
   resumePdfPath,
 } from "../src/content/editorial.ts";
+import {
+  interviewRoadmapRoute,
+  interviewRoleSlugs,
+} from "../src/content/interview-roadmaps.ts";
 import { notesLicenseFiles } from "../src/lib/notes-license-files.ts";
 import { claimNotesRoutes } from "../src/lib/notes-routes.ts";
 import type { NotesSnapshot } from "../src/lib/notes-snapshot.ts";
@@ -87,6 +91,9 @@ export function releaseInventory(snapshot: NotesSnapshot, origin: string) {
     "/projects/",
     "/music/",
     "/resume/",
+    "/interview/questions/",
+    "/interview/roadmaps/",
+    ...interviewRoleSlugs.map(interviewRoadmapRoute),
     ...Object.keys(indexes)
       .filter((index) => index !== "library")
       .map((index) => `/${index}/`),

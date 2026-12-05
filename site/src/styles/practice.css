@@ -47,3 +47,134 @@
   margin-inline-start: 0.4rem;
   color: var(--muted);
 }
+
+.practice-discovery .practice-discovery-heading {
+  padding-block-start: 0;
+  padding-block-end: 0;
+}
+
+.practice-discovery .practice-masthead {
+  margin: 0;
+  padding-block: 0.65rem;
+  border-block-end: var(--editorial-rule);
+  color: var(--accent);
+  font-family: var(--editorial-display);
+  font-size: clamp(2.75rem, 9vw, 7rem);
+  font-weight: 900;
+  line-height: 0.9;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.practice-leetcode-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 1.6rem;
+  align-items: end;
+  padding-block: 0.8rem;
+}
+
+.practice-leetcode-heading .editorial-title {
+  font-size: clamp(2.4rem, 6vw, 4rem);
+}
+
+.practice-set {
+  display: grid;
+  gap: 0.25rem;
+  font-family: var(--mono);
+}
+
+.practice-set > span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.practice-set > strong,
+.practice-view-links a {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.practice-view-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  font-family: var(--mono);
+}
+
+.practice-view-links a {
+  display: inline-grid;
+  min-height: var(--target);
+  align-items: center;
+}
+
+.practice-view-links a[aria-current="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.practice-discovery:not([data-view]) section#practice-tree:not(:target),
+.practice-discovery:not([data-view])
+  #practice-tree:target
+  ~ [data-practice-patterns] {
+  display: none;
+}
+
+.practice-topics,
+.practice-topics ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.practice-topics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem 1.25rem;
+  margin-block: 0.75rem;
+  align-items: start;
+}
+
+.practice-topics h3 {
+  margin: 0;
+  padding-block: 0.4rem;
+  border-block-end: var(--editorial-rule);
+}
+
+.practice-topics li {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.practice-topics a {
+  display: inline-grid;
+  min-height: var(--target);
+  align-items: center;
+}
+
+.practice-topics--tree summary {
+  min-height: var(--target);
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.practice-topics--tree ul {
+  margin-inline-start: 1rem;
+}
+
+.practice-topics--tree ul li {
+  position: relative;
+  padding-inline-start: 1rem;
+  border-inline-start: 1px solid var(--accent);
+}
+
+.practice-topics--tree ul li::before {
+  position: absolute;
+  inset: 50% auto auto 0;
+  width: 0.7rem;
+  border-block-start: 1px solid var(--accent);
+  content: "";
+}

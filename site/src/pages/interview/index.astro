@@ -1,51 +1,136 @@
 ---
-import EditorialPage from "../../components/EditorialPage.astro";
-import EditorialList from "../../components/EditorialList.astro";
-import { readPreparedCatalog } from "../../lib/notes-catalog";
-
+import { featuredInterviewQuestion } from "../../content/interview-questions";
 import {
-  practicePatternEntries,
+  interviewRoadmapRoute,
+  interviewRoadmaps,
+  interviewRoleSlugs,
+} from "../../content/interview-roadmaps";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { readPreparedCatalog } from "../../lib/notes-catalog";
+import {
+  groupPracticeLessons,
   readPreparedPracticeDiscovery,
 } from "../../lib/practice-discovery";
+import "../../styles/interview.css";
 
-const { problems } = await readPreparedPracticeDiscovery();
-const patterns = practicePatternEntries(problems);
-const { organization, listEntries } = await readPreparedCatalog();
-const interview = listEntries({ section: "interview" });
-const interviewIds = new Set(interview.map(({ id }) => id));
-const paths = organization
-  .listNodes("path")
-  .flatMap((path) =>
-    path.type === "path" &&
-    path.steps.some((step) =>
-      step.entries.some(({ id }) => interviewIds.has(id)),
-    )
-      ? [{ title: path.title, href: path.route, summary: path.summary }]
-      : [],
-  );
+const [{ problems }, { organization, listEntries }] = await Promise.all([
+  readPreparedPracticeDiscovery(),
+  readPreparedCatalog(),
+]);
+const [topic] = groupPracticeLessons(problems);
+const lesson = topic?.lessons[0];
 const collection = organization.getNode("collection", "interview");
 const fallback =
-  collection?.route ?? (interview.length ? "/library/interview/" : "/library/");
+  collection?.route ??
+  (listEntries({ section: "interview" }).length
+    ? "/library/interview/"
+    : "/library/");
 ---
 
-<EditorialPage title="Interview">
-  <a class="action action--secondary" href="/practice/leetcode/">
-    LeetCode practice
-  </a>
-  {patterns.length > 0 && (
-    <section aria-labelledby="interview-patterns">
-      <h2 id="interview-patterns">Practice by pattern</h2>
-      <EditorialList entries={patterns} />
-    </section>
-  )}
-  {paths.length ? (
-    <EditorialList entries={paths} />
-  ) : (
-    <>
-      <p>Curated interview paths are still being prepared.</p>
-      <a class="action action--secondary" href={fallback}>
+<SiteLayout
+  title="Interview"
+  description="Practice a LeetCode lesson, rehearse an interview question, or choose a role roadmap."
+  wide
+>
+  <div class="interview-hub">
+    <h1 class="interview-masthead">Interview</h1>
+    <div class="interview-spread">
+      <section id="interview-patterns" aria-labelledby="interview-leetcode">
+        <h2 id="interview-leetcode">LeetCode</h2>
+        <svg
+          class="interview-art"
+          viewBox="0 0 300 150"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <defs>
+            <pattern
+              id="topic-dots"
+              width="5"
+              height="5"
+              patternUnits="userSpaceOnUse"
+            >
+              <circle cx="2" cy="2" r="1.45" fill="currentColor" />
+            </pattern>
+          </defs>
+          <g fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M150 143V91M150 91C150 63 63 84 63 54M150 91V33M150 91C150 63 237 84 237 54" />
+            <path d="M114 130Q150 115 186 130M101 140Q150 121 199 140" />
+          </g>
+          <g fill="url(#topic-dots)" stroke="currentColor" stroke-width="2">
+            <circle cx="63" cy="47" r="32" />
+            <circle cx="150" cy="33" r="28" />
+            <circle cx="237" cy="47" r="32" />
+            <circle cx="150" cy="96" r="17" />
+          </g>
+          <circle cx="150" cy="96" r="4" fill="currentColor" />
+        </svg>
+        <div class="interview-links">
+          <a href="/practice/leetcode/">Patterns</a>
+          <a href="/practice/leetcode/?view=tree#practice-tree">Tree</a>
+          {lesson && (
+            <p class="interview-topic">
+              <span>{topic.label}</span>
+              <a href={lesson.route}>
+                {lesson.number}. {lesson.title}
+              </a>
+            </p>
+          )}
+        </div>
+      </section>
+
+      <section aria-labelledby="interview-questions">
+        <h2 id="interview-questions">Questions</h2>
+        <a
+          class="interview-prompt"
+          href={`/interview/questions/#${featuredInterviewQuestion.slug}`}
+        >
+          {featuredInterviewQuestion.prompt}
+        </a>
+        <div class="interview-links">
+          <a href="/interview/questions/">Browse questions</a>
+        </div>
+      </section>
+
+      <section aria-labelledby="interview-roadmaps">
+        <h2 id="interview-roadmaps">Roadmaps</h2>
+        <svg
+          class="interview-art"
+          viewBox="0 0 300 150"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <defs>
+            <pattern
+              id="route-dots"
+              width="5"
+              height="5"
+              patternUnits="userSpaceOnUse"
+            >
+              <circle cx="2" cy="2" r="1.45" fill="currentColor" />
+            </pattern>
+          </defs>
+          <path
+            d="M138 144V48H120L150 9L180 48H162V144ZM118 144C118 103 100 86 67 84V100L27 72L67 43V59C111 61 138 94 138 144ZM182 144C182 103 200 86 233 84V100L273 72L233 43V59C189 61 162 94 162 144Z"
+            fill="url(#route-dots)"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <div class="interview-links">
+          {interviewRoleSlugs.map((role) => (
+            <a href={interviewRoadmapRoute(role)}>
+              {interviewRoadmaps[role].shortTitle}
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
+    <div class="interview-notes">
+      <a href={fallback}>
         {fallback === "/library/" ? "Browse Notes" : "Browse Interview notes"}
       </a>
-    </>
-  )}
-</EditorialPage>
+    </div>
+  </div>
+</SiteLayout>
